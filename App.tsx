@@ -3,7 +3,7 @@ import { I18nManager, Platform, Pressable, ScrollView, StyleSheet, Text, TextInp
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold } from '@expo-google-fonts/ibm-plex-sans-arabic';
-import { ReemKufi_700Bold } from '@expo-google-fonts/reem-kufi';
+import { Alexandria_800ExtraBold } from '@expo-google-fonts/alexandria';
 
 import type { Plan, Recipe, Settings, ShoppingList, StoreId } from './src/types';
 import { C, F } from './src/theme';
@@ -31,7 +31,7 @@ const storeName = (id: StoreId, lang: Settings['lang']) => STORES.find((s) => s.
 
 export default function App() {
   const [fontsLoaded] = useFonts({
-    IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, ReemKufi_700Bold,
+    IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, Alexandria_800ExtraBold,
   });
   const [ready, setReady] = useState(false);
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -555,12 +555,12 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12, gap: 6, backgroundColor: C.bg },
   pill: { borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5 },
   pillText: { fontFamily: F.bold, fontSize: 13 },
-  bigNum: { fontFamily: F.display, fontSize: 38, color: C.ink, lineHeight: 46 },
-  brand: { fontFamily: F.display, fontSize: 26, color: C.ink },
+  bigNum: { fontFamily: F.display, fontSize: 34, color: C.ink, lineHeight: 46, letterSpacing: -0.5 },
+  brand: { fontFamily: F.display, fontSize: 21, lineHeight: 32, color: C.ink },
   meter: { height: 14, backgroundColor: C.line, borderRadius: 7, overflow: 'hidden', borderWidth: 1, borderColor: '#BFC3B9' },
   pad: { padding: 16, gap: 10, paddingBottom: 32 },
-  hero: { fontFamily: F.display, fontSize: 44, color: C.ink },
-  h1: { fontFamily: F.display, fontSize: 30, color: C.ink },
+  hero: { fontFamily: F.display, fontSize: 40, color: C.ink, lineHeight: 56 },
+  h1: { fontFamily: F.display, fontSize: 26, color: C.ink, lineHeight: 38 },
   section: { fontFamily: F.bold, fontSize: 17, color: C.ink, marginTop: 14 },
   body: { fontFamily: F.body, fontSize: 16, color: C.ink },
   small: { fontFamily: F.body, fontSize: 13, color: C.inkSoft },
@@ -604,7 +604,7 @@ const styles = StyleSheet.create({
   totalRow: { justifyContent: 'space-between', alignItems: 'center', paddingTop: 8 },
   tagMissing: { borderColor: C.sumac, color: C.sumac },
   tag: { fontFamily: F.medium, fontSize: 12, color: C.ink, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, overflow: 'hidden' },
-  stepNum: { fontFamily: F.display, fontSize: 18, color: C.sumac, width: 22 },
+  stepNum: { fontFamily: F.display, fontSize: 16, color: C.sumac, width: 24 },
   input: { fontFamily: F.bold, fontSize: 22, color: C.ink, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 8, minWidth: 110 },
   wrap: { flexWrap: 'wrap', gap: 8 },
   chip: { borderWidth: 1, borderColor: C.ink, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: C.card },

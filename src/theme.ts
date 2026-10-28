@@ -15,7 +15,7 @@ export const C = {
   saffronTint: '#F6E8BF',
 };
 export const F = {
-  display: 'ReemKufi_700Bold',
+  display: 'Alexandria_800ExtraBold',
   body: 'IBMPlexSansArabic_400Regular',
   medium: 'IBMPlexSansArabic_500Medium',
   bold: 'IBMPlexSansArabic_600SemiBold',

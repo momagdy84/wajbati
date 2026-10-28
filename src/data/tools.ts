@@ -6,7 +6,7 @@ export const TOOLS: { id: Tool; icon: string; name: Bilingual }[] = [
   { id: 'pressure', icon: '\u{1F372}', name: { ar: 'قدر الضغط', en: 'Pressure cooker' } },
   { id: 'airfryer', icon: '\u{1F35F}', name: { ar: 'القلاية الهوائية', en: 'Air fryer' } },
   { id: 'ricecooker', icon: '\u{1F35A}', name: { ar: 'طباخ الأرز', en: 'Rice cooker' } },
-  { id: 'blender', icon: '\u{1F964}', name: { ar: 'الخلاط أو محضّر الطعام', en: 'Blender or food processor' } },
+  { id: 'blender', icon: '\u{1F964}', name: { ar: 'الخلاط أو المحضّر', en: 'Blender or processor' } },
 ];
 export const TOOL_MAP = Object.fromEntries(TOOLS.map((x) => [x.id, x])) as Record<Tool, (typeof TOOLS)[number]>;
 

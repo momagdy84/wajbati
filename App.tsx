@@ -501,7 +501,7 @@ function Onboarding({ initial, ctx, onDone, settingsMode }: {
               >
                 <Text style={styles.toolIcon}>{tool.icon}</Text>
                 <Text style={[styles.toolName, txt, { flex: 1 }]}>{tool.name[lang]}</Text>
-                <View style={[styles.box, on && styles.boxOn]}>{on && <Text style={styles.boxTick}>{'\u2713'}</Text>}</View>
+                <View style={[styles.box, styles.toolBox, on && styles.boxOn]}>{on && <Text style={[styles.boxTick, { fontSize: 12, lineHeight: 14 }]}>{'\u2713'}</Text>}</View>
               </Pressable>
             );
           })}
@@ -566,10 +566,11 @@ const styles = StyleSheet.create({
   heroEmoji: { fontSize: 52, lineHeight: 64 },
   group: { backgroundColor: C.card, borderRadius: 18, padding: 16, gap: 10, borderWidth: 1, borderColor: C.line },
   groupTitle: { marginTop: 0, fontSize: 18 },
-  toolTile: { flexBasis: '47%', flexGrow: 1, alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1.5, borderColor: C.line, backgroundColor: C.bg, minHeight: 56 },
+  toolTile: { flexBasis: '47%', flexGrow: 1, alignItems: 'center', gap: 6, padding: 10, borderRadius: 14, borderWidth: 1.5, borderColor: C.line, backgroundColor: C.bg, minHeight: 60 },
+  toolBox: { width: 18, height: 18, borderRadius: 5 },
   toolTileOn: { borderColor: C.cardamom, backgroundColor: C.cardamomTint },
   toolIcon: { fontSize: 22 },
-  toolName: { fontFamily: F.medium, fontSize: 14, color: C.ink },
+  toolName: { fontFamily: F.medium, fontSize: 13, color: C.ink },
   card: { backgroundColor: C.card, borderRadius: 18, padding: 14, borderWidth: 1, borderColor: C.line },
   cardKept: { borderColor: C.cardamom, borderWidth: 1.5 },
   cardTitle: { fontFamily: F.bold, fontSize: 17, color: C.ink },

@@ -88,7 +88,10 @@ export default function App() {
 
   return (
     <Screen>
-      <Header settings={settings} total={list.total} ctx={ctx} over={over} />
+      <Header
+        settings={settings} total={list.total} ctx={ctx} over={over}
+        onHome={() => { setOpen(null); setTab('plan'); }} atHome={tab === 'plan' && !recipe}
+      />
       <View style={{ flex: 1 }}>
         {recipe ? (
           <RecipeView recipe={recipe} settings={settings} ctx={ctx} onBack={() => setOpen(null)} />
@@ -154,7 +157,7 @@ function Screen({ children }: { children: React.ReactNode }) {
 
 /** The budget strip: what the groceries cost against the weekly budget. */
 /** The budget strip: what the groceries cost against the weekly budget. */
-function Header({ settings, total, ctx, over }: { settings: Settings; total: number; ctx: Ctx; over: boolean }) {
+function Header({ settings, total, ctx, over, onHome, atHome }: { settings: Settings; total: number; ctx: Ctx; over: boolean; onHome: () => void; atHome: boolean }) {
   const { lang, row, txt } = ctx;
   const ratio = Math.min(total / settings.budget, 1);
   const warn = !over && ratio > 0.85;
@@ -166,7 +169,15 @@ function Header({ settings, total, ctx, over }: { settings: Settings; total: num
   return (
     <View style={styles.header} accessible accessibilityLabel={`${t('spent', lang)} ${money(total, lang)} / ${money(settings.budget, lang)}. ${status}`}>
       <View style={[row, { justifyContent: 'space-between', alignItems: 'center' }]}>
-        <Text style={[styles.brand, txt]}>{t('appName', lang)}</Text>
+        <View style={[row, { alignItems: 'center', gap: 10 }]}>
+          <Pressable
+            onPress={onHome} disabled={atHome} style={[styles.homeBtn, atHome && { opacity: 0.45 }]}
+            accessibilityRole="button" accessibilityLabel={t('home', lang)} accessibilityState={{ disabled: atHome }}
+          >
+            <Text style={styles.homeIcon}>{'\u{1F3E0}'}</Text>
+          </Pressable>
+          <Text style={[styles.brand, txt]}>{t('appName', lang)}</Text>
+        </View>
         <View style={[styles.pill, { backgroundColor: bg }]}>
           <Text style={[styles.pillText, { color: ink }]}>{status}</Text>
         </View>
@@ -553,6 +564,8 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg, alignItems: 'center' },
   shell: { flex: 1, width: '100%', maxWidth: 560 },
   header: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12, gap: 6, backgroundColor: C.bg },
+  homeBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
+  homeIcon: { fontSize: 18, lineHeight: 22 },
   pill: { borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5 },
   pillText: { fontFamily: F.bold, fontSize: 13 },
   bigNum: { fontFamily: F.display, fontSize: 34, color: C.ink, lineHeight: 46, letterSpacing: -0.5 },

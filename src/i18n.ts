@@ -36,10 +36,64 @@ const T = {
   sar: { ar: 'ر.س', en: 'SAR' },
   save: { ar: 'حفظ وإعادة الخطة', en: 'Save and rebuild' },
   packs: { ar: 'عبوة', en: 'pack' },
+  days: { ar: 'عدد الأيام', en: 'Days' },
+  exclude: { ar: 'لا نأكل', en: 'We don’t eat' },
+  pantryTitle: { ar: 'موجود في البيت', en: 'Already at home' },
+  pantryHint: { ar: 'يظهر في القائمة ولا يُحسب في التكلفة.', en: 'Shown on the list but not counted in the cost.' },
+  lock: { ar: 'ثبّت', en: 'Keep' },
+  unlock: { ar: 'إلغاء التثبيت', en: 'Don\u2019t keep' },
+  locked: { ar: 'مثبّتة', en: 'Kept' },
+  lockHint: { ar: 'الوجبات المثبّتة تبقى عند طلب خطة جديدة.', en: 'Kept meals stay when you make a new plan.' },
+  estimatesNote: { ar: '{x} من {y} أصناف بسعر تقديري', en: '{x} of {y} items use estimated prices' },
+  asOf: { ar: 'الأسعار المسجّلة حتى {d}', en: 'Recorded prices as of {d}' },
+  noRecorded: { ar: 'لا توجد أسعار مسجّلة لهذا المتجر بعد. كل الأسعار تقديرية.', en: 'No recorded prices for this store yet. All prices are estimates.' },
+  atHome: { ar: 'في البيت', en: 'At home' },
+  overTitle: { ar: 'لا توجد خطة ضمن {b} في {s}', en: 'No plan fits {b} at {s}' },
+  overBody: {
+    ar: 'أرخص خطة وجدناها لـ{p} أفراد في {s} تكلف نحو {m}. ارفع الميزانية إلى {m} على الأقل، أو جرّب متجرًا آخر.',
+    en: 'The cheapest plan we found for {p} people at {s} costs about {m}. Raise your budget to at least {m}, or try another store.',
+  },
+  useBudget: { ar: 'اجعل الميزانية {m}', en: 'Set budget to {m}' },
+  useStore: { ar: 'جرّب {s} (نحو {m})', en: 'Try {s} (about {m})' },
+  compare: { ar: 'نفس الخطة في المتاجر الأخرى', en: 'Same plan at other stores' },
+  compareEst: { ar: '{x} من {y} بسعر تقديري', en: '{x} of {y} estimated' },
+  grams: { ar: 'غ', en: 'g' },
+  cheapest: { ar: 'الأرخص', en: 'Cheapest' },
+  switchTo: { ar: 'انتقل إلى {s}', en: 'Switch to {s}' },
+  share: { ar: 'أرسل القائمة', en: 'Send the list' },
+  copied: { ar: 'نُسخت القائمة', en: 'List copied' },
+  shareTitle: { ar: 'قائمة مشتريات وجباتي', en: 'Wajbati grocery list' },
+  shareTotal: { ar: 'الإجمالي التقريبي', en: 'Approximate total' },
+  shareEst: { ar: '(تقديري)', en: '(estimate)' },
+  ticked: { ar: '{x} من {y} في السلة', en: '{x} of {y} in the basket' },
+  clearTicks: { ar: 'ابدأ القائمة من جديد', en: 'Untick all' },
+  perServing: { ar: 'لكل حصة', en: 'per serving' },
+  servings: { ar: 'تكفي {p} أفراد', en: 'Serves {p}' },
+  noRecipes: {
+    ar: 'لا توجد وصفات كافية بهذه القيود. أزل بعض الأصناف من قائمة «لا نأكل».',
+    en: 'Not enough recipes with these limits. Remove some items from "We don’t eat".',
+  },
+  legal: {
+    ar: 'أسماء المتاجر ملك لأصحابها، وهذا التطبيق غير تابع لأي منها.',
+    en: 'Store names belong to their owners. This app is not affiliated with any of them.',
+  },
 } as const;
 
 export type Key = keyof typeof T;
 export const t = (k: Key, l: Lang) => T[k][l];
+/** Translate and fill `{name}` placeholders. */
+export const tf = (k: Key, l: Lang, vars: Record<string, string | number>) =>
+  T[k][l].replace(/\{(\w+)\}/g, (_, v: string) => String(vars[v] ?? ''));
+const MONTHS: Record<Lang, string[]> = {
+  ar: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'],
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+};
+/** Format an ISO date (YYYY-MM-DD) or month (YYYY-MM) without relying on Intl, which Hermes may lack for Arabic. */
+export function date(iso: string, l: Lang): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  const parts = [d ? num(d, l) : '', MONTHS[l][m - 1], num(y, l)].filter(Boolean);
+  return parts.join(' ');
+}
 export const DAYS: Record<Lang, string[]> = {
   ar: ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'],
   en: ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'],

@@ -1,5 +1,5 @@
 import type { Plan, Recipe, Settings, ShoppingList, ListLine, StoreId } from './types';
-import { ITEM_MAP } from './data/items';
+import { ITEM_MAP, STORE_IDS } from './data/items';
 import { RECIPES, RECIPE_MAP } from './data/recipes';
 
 /** Small seeded RNG (mulberry32). */
@@ -16,8 +16,11 @@ export function rng(seed: number) {
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-/** Build the combined grocery list for the given recipes, scaled to `people`, costed at `store`. */
-export function buildList(recipeIds: string[], people: number, store: StoreId): ShoppingList {
+/**
+ * Build the combined grocery list for the given recipes, scaled to `people`, costed at `store`.
+ * Items in `have` are listed but cost nothing and stay out of the total.
+ */
+export function buildList(recipeIds: string[], people: number, store: StoreId, have: string[] = []): ShoppingList {
   const scale = people / 4;
   const qty: Record<string, number> = {};
   for (const id of recipeIds) {
@@ -30,16 +33,24 @@ export function buildList(recipeIds: string[], people: number, store: StoreId): 
   for (const [id, q] of Object.entries(qty)) {
     const item = ITEM_MAP[id];
     if (!item) continue;
+    const price = item.prices[store];
     const packs = item.prorata ? q / item.pack : Math.ceil(q / item.pack - 1e-9);
-    const cost = round2(packs * item.prices[store]);
-    lines.push({ item, qty: round2(q), packs: item.prorata ? round2(packs) : packs, cost });
+    const isHave = have.includes(id);
+    const cost = isHave ? 0 : round2(packs * price.sar);
+    lines.push({ item, qty: round2(q), packs: item.prorata ? round2(packs) : packs, cost, source: price.source, have: isHave });
     total += cost;
   }
   return { lines, total: round2(total) };
 }
 
-function eligible(diet: Settings['diet']): Recipe[] {
-  return diet === 'veg' ? RECIPES.filter((r) => r.tags.includes('veg')) : RECIPES;
+/** The grocery list for a plan under the user's settings. */
+export const listFor = (s: Settings, ids: string[], store: StoreId = s.store) => buildList(ids, s.people, store, s.pantry);
+
+/** Recipes allowed by the diet and the excluded ingredients. */
+export function eligible(s: Pick<Settings, 'diet' | 'exclude'>): Recipe[] {
+  return RECIPES.filter(
+    (r) => (s.diet !== 'veg' || r.tags.includes('veg')) && !r.ingredients.some((i) => s.exclude.includes(i.item)),
+  );
 }
 
 function diversity(recs: Recipe[]): number {
@@ -54,10 +65,27 @@ export interface PlanResult {
   overBudget: boolean;
 }
 
-/** Pick 7 distinct dinners whose grocery list fits the budget; fall back to the cheapest set found. */
-export function makePlan(settings: Settings, seed: number, attempts = 400): PlanResult {
-  const pool = eligible(settings.diet);
-  const n = Math.min(7, pool.length);
+/** Locked recipes from `prev` that still fit the settings, at their day index. */
+function keptSlots(s: Settings, prev?: Plan): (string | null)[] {
+  const slots: (string | null)[] = Array(s.days).fill(null);
+  if (!prev) return slots;
+  const ok = new Set(eligible(s).map((r) => r.id));
+  prev.recipeIds.forEach((id, i) => {
+    if (i < s.days && prev.locked.includes(id) && ok.has(id)) slots[i] = id;
+  });
+  return slots;
+}
+
+/**
+ * Pick `settings.days` distinct dinners whose grocery list fits the budget; fall back to the cheapest set found.
+ * Meals locked in `prev` stay on their day.
+ */
+export function makePlan(settings: Settings, seed: number, prev?: Plan, attempts = 400): PlanResult {
+  const slots = keptSlots(settings, prev);
+  const kept = slots.filter((x): x is string => !!x);
+  const pool = eligible(settings).filter((r) => !kept.includes(r.id));
+  const open = slots.filter((x) => !x).length;
+  const n = Math.min(open, pool.length);
   const rand = rng(seed * 7919 + 13);
   let best: { ids: string[]; list: ShoppingList; score: number } | null = null;
   let cheapest: { ids: string[]; list: ShoppingList } | null = null;
@@ -68,35 +96,64 @@ export function makePlan(settings: Settings, seed: number, attempts = 400): Plan
       const j = Math.floor(rand() * (i + 1));
       [copy[i], copy[j]] = [copy[j], copy[i]];
     }
-    const picked = copy.slice(0, n);
-    const ids = picked.map((p) => p.id);
-    const list = buildList(ids, settings.people, settings.store);
+    const fill = copy.slice(0, n).map((p) => p.id);
+    const ids = slots.map((x) => x ?? fill.shift() ?? null).filter((x): x is string => !!x);
+    const list = listFor(settings, ids);
     if (!cheapest || list.total < cheapest.list.total) cheapest = { ids, list };
     if (list.total <= settings.budget) {
-      const score = diversity(picked) + rand() * 0.5;
+      const score = diversity(ids.map((id) => RECIPE_MAP[id])) + rand() * 0.5;
       if (!best || score > best.score) best = { ids, list, score };
     }
   }
-  if (best) return { plan: { recipeIds: best.ids, seed }, list: best.list, overBudget: false };
-  const c = cheapest!;
-  return { plan: { recipeIds: c.ids, seed }, list: c.list, overBudget: true };
+  const pick = best ?? cheapest!;
+  const locked = kept.filter((id) => pick.ids.includes(id));
+  return { plan: { recipeIds: pick.ids, seed, locked }, list: pick.list, overBudget: !best };
 }
 
-/** Swap one meal for another that keeps the plan within budget when possible. */
+/** Swap one meal for another that keeps the plan within budget when possible. Locked meals are not swapped. */
 export function swapMeal(settings: Settings, plan: Plan, index: number): PlanResult {
-  const pool = eligible(settings.diet).filter((r) => !plan.recipeIds.includes(r.id));
+  const current = listFor(settings, plan.recipeIds);
+  if (plan.locked.includes(plan.recipeIds[index])) {
+    return { plan, list: current, overBudget: current.total > settings.budget };
+  }
+  const pool = eligible(settings).filter((r) => !plan.recipeIds.includes(r.id));
   const rand = rng(plan.seed * 31 + index * 101 + plan.recipeIds.length);
   const order = [...pool].sort(() => rand() - 0.5);
   let fallback: PlanResult | null = null;
   for (const cand of order) {
     const ids = [...plan.recipeIds];
     ids[index] = cand.id;
-    const list = buildList(ids, settings.people, settings.store);
+    const list = listFor(settings, ids);
     const res: PlanResult = { plan: { ...plan, recipeIds: ids }, list, overBudget: list.total > settings.budget };
     if (!res.overBudget) return res;
     if (!fallback || list.total < fallback.list.total) fallback = res;
   }
-  if (fallback) return fallback;
-  const list = buildList(plan.recipeIds, settings.people, settings.store);
-  return { plan, list, overBudget: list.total > settings.budget };
+  return fallback ?? { plan, list: current, overBudget: current.total > settings.budget };
+}
+
+export interface StoreTotal {
+  store: StoreId;
+  total: number;
+  /** Costed lines priced from the estimate fallback rather than a recorded price. */
+  estimated: number;
+  lines: number;
+}
+
+/** What the same plan costs at each store, cheapest first. */
+export function compareStores(settings: Settings, ids: string[]): StoreTotal[] {
+  return STORE_IDS.map((store) => {
+    const list = listFor(settings, ids, store);
+    const costed = list.lines.filter((l) => !l.have);
+    return { store, total: list.total, estimated: costed.filter((l) => l.source === 'estimate').length, lines: costed.length };
+  }).sort((a, b) => a.total - b.total);
+}
+
+/**
+ * The cheapest plan total the search finds for each store under these settings (no locks).
+ * It is a search result, not a proven minimum, so the UI should present it as approximate.
+ */
+export function minBudgets(settings: Settings): Record<StoreId, number> {
+  const out = {} as Record<StoreId, number>;
+  for (const store of STORE_IDS) out[store] = makePlan({ ...settings, store, budget: -1 }, 1).list.total;
+  return out;
 }

@@ -1,0 +1,69 @@
+{
+  "updated": "2026-10-28",
+  "notes": "price is the non-promotional shelf price for one pack of the given size. promoPrice is recorded separately and never used for costing. Records whose pack differs from the item's pack are scaled by unit price. Items with no record for a store fall back to estimates[item] x factors[store].",
+  "factors": {
+    "source": "Argaam basket survey, Feb-Mar 2026: Lulu SAR 471, Othaim 493, Tamimi 518, Panda 564",
+    "lulu": 1,
+    "othaim": 1.047,
+    "tamimi": 1.1,
+    "panda": 1.198
+  },
+  "estimates": {
+    "tomato": 7.0, "cucumber": 5.5, "onion": 5.5, "potato": 4.5, "eggplant": 7.0, "garlic": 5.0,
+    "pepper": 5.5, "carrot": 3.5, "zucchini": 6.5, "spinach": 4.0, "okra": 6.0, "lemon": 4.5, "parsley": 1.5,
+    "chicken": 21.25, "lamb": 39.95, "mince": 20.0, "fish": 30.0, "shrimp": 12.5,
+    "eggs": 23.65, "milk": 12.5, "yoghurt": 8.5, "feta": 10.5, "butter": 15.95,
+    "bread": 3.0, "wraps": 6.5,
+    "rice": 9.65, "oil": 19.0, "paste": 2.0, "lentils": 9.0, "chickpeas": 3.5, "foul": 3.0, "pasta": 3.5, "spices": 6.0
+  },
+  "records": [
+    { "item": "milk", "store": "lulu", "pack": 2, "unit": "L", "price": 12.5, "source": "market", "captured": "2026-10-28", "area": "Riyadh, Al Khaleej (delivery)", "product": "Almarai Full Fat Fresh Milk 2 Litres" },
+    { "item": "yoghurt", "store": "lulu", "pack": 1, "unit": "kg", "price": 8.5, "source": "market", "captured": "2026-10-28", "area": "Riyadh, Al Khaleej (delivery)", "product": "Almarai Fresh Yoghurt Full Cream 1 kg" },
+    { "item": "eggs", "store": "lulu", "pack": 30, "unit": "pc", "price": 23.65, "source": "market", "captured": "2026-10-28", "area": "Riyadh, Al Khaleej (delivery)", "product": "Saha White Eggs Large 30 pcs" },
+    { "item": "butter", "store": "lulu", "pack": 0.2, "unit": "kg", "price": 15.95, "source": "market", "captured": "2026-10-28", "area": "Riyadh, Al Khaleej (delivery)", "product": "Almarai Unsalted Natural Butter 200 g" },
+
+    { "item": "tomato", "store": "tamimi", "pack": 0.5, "unit": "kg", "price": 4.75, "source": "market", "captured": "2026-10-28", "area": null, "product": "Tamimi Markets Tomato 500 g" },
+    { "item": "pepper", "store": "tamimi", "pack": 0.5, "unit": "kg", "price": 8.48, "source": "market", "captured": "2026-10-28", "area": null, "product": "Tamimi Markets Capsicum Green 500 g" },
+    { "item": "shrimp", "store": "tamimi", "pack": 0.5, "unit": "kg", "price": 13.25, "source": "market", "captured": "2026-10-28", "area": null, "product": "Tamimi Markets Shrimp Fresh 500 g" },
+    { "item": "wraps", "store": "tamimi", "pack": 1, "unit": "pc", "price": 7.95, "promoPrice": 4.99, "source": "market", "captured": "2026-10-28", "area": null, "product": "Tamimi Markets Original Tortilla 6 Wraps" },
+
+    { "item": "tomato", "store": "panda", "pack": 1, "unit": "kg", "price": 7.99, "source": "market", "captured": "2026-10-28", "area": null, "product": "Tomatoes Pre Pack 1kg" },
+    { "item": "cucumber", "store": "panda", "pack": 0.5, "unit": "kg", "price": 2.99, "source": "market", "captured": "2026-10-28", "area": null, "product": "Cucumber Pre Pack 500g" },
+    { "item": "onion", "store": "panda", "pack": 1, "unit": "kg", "price": 6.99, "source": "market", "captured": "2026-10-28", "area": null, "product": "Onions Red Bulk Pre Pack Hub 1kg" },
+    { "item": "eggplant", "store": "panda", "pack": 1, "unit": "kg", "price": 7.99, "source": "market", "captured": "2026-10-28", "area": null, "product": "Round Eggplant Pre Pack 1kg" },
+    { "item": "garlic", "store": "panda", "pack": 0.5, "unit": "kg", "price": 5.99, "source": "market", "captured": "2026-10-28", "area": null, "product": "Garlic Pre Pack 500g" },
+    { "item": "pepper", "store": "panda", "pack": 0.5, "unit": "kg", "price": 5.99, "source": "market", "captured": "2026-10-28", "area": null, "product": "Green Pepper Pre Pack 500g" },
+    { "item": "carrot", "store": "panda", "pack": 0.5, "unit": "kg", "price": 6.99, "source": "market", "captured": "2026-10-28", "area": null, "product": "Australian Carrots Pre Pack 500g" },
+    { "item": "feta", "store": "panda", "pack": 0.4, "unit": "kg", "price": 10.99, "source": "market", "captured": "2026-10-28", "area": null, "product": "Almarai Feta Cheese Full Fat 400g" },
+
+    { "item": "chicken", "store": "lulu", "pack": 1, "unit": "kg", "price": 21.25, "source": "market", "captured": "2026-03", "area": "Argaam basket survey" },
+    { "item": "chicken", "store": "othaim", "pack": 1, "unit": "kg", "price": 20.5, "source": "market", "captured": "2026-03", "area": "Argaam basket survey" },
+    { "item": "chicken", "store": "tamimi", "pack": 1, "unit": "kg", "price": 21.75, "source": "market", "captured": "2026-03", "area": "Argaam basket survey" },
+    { "item": "chicken", "store": "panda", "pack": 1, "unit": "kg", "price": 22.99, "source": "market", "captured": "2026-03", "area": "Argaam basket survey" },
+    { "item": "lamb", "store": "lulu", "pack": 0.5, "unit": "kg", "price": 39.95, "source": "market", "captured": "2026-03", "area": "Argaam basket survey" },
+    { "item": "lamb", "store": "othaim", "pack": 0.5, "unit": "kg", "price": 32.0, "source": "market", "captured": "2026-03", "area": "Argaam basket survey" },
+    { "item": "lamb", "store": "tamimi", "pack": 0.5, "unit": "kg", "price": 49.98, "source": "market", "captured": "2026-03", "area": "Argaam basket survey" },
+    { "item": "lamb", "store": "panda", "pack": 0.5, "unit": "kg", "price": 55.0, "source": "market", "captured": "2026-03", "area": "Argaam basket survey" },
+    { "item": "eggs", "store": "othaim", "pack": 30, "unit": "pc", "price": 22.5, "source": "market", "captured": "2026-03", "area": "Argaam basket survey (carried over from v1 items.ts; verify)" },
+    { "item": "eggs", "store": "tamimi", "pack": 30, "unit": "pc", "price": 22.5, "source": "market", "captured": "2026-03", "area": "Argaam basket survey (carried over from v1 items.ts; verify)" },
+    { "item": "eggs", "store": "panda", "pack": 30, "unit": "pc", "price": 23.5, "source": "market", "captured": "2026-03", "area": "Argaam basket survey (carried over from v1 items.ts; verify)" },
+    { "item": "rice", "store": "lulu", "pack": 1, "unit": "kg", "price": 9.65, "source": "market", "captured": "2026-03", "area": "Argaam basket survey (10 kg bag, per kg)" },
+    { "item": "rice", "store": "othaim", "pack": 1, "unit": "kg", "price": 9.7, "source": "market", "captured": "2026-03", "area": "Argaam basket survey (10 kg bag, per kg)" },
+    { "item": "rice", "store": "tamimi", "pack": 1, "unit": "kg", "price": 9.75, "source": "market", "captured": "2026-03", "area": "Argaam basket survey (10 kg bag, per kg)" },
+    { "item": "rice", "store": "panda", "pack": 1, "unit": "kg", "price": 10.0, "source": "market", "captured": "2026-03", "area": "Argaam basket survey (10 kg bag, per kg)" },
+    { "item": "oil", "store": "lulu", "pack": 1, "unit": "L", "price": 19.0, "source": "market", "captured": "2026-03", "area": "Argaam basket survey (per L)" },
+    { "item": "oil", "store": "othaim", "pack": 1, "unit": "L", "price": 20.0, "source": "market", "captured": "2026-03", "area": "Argaam basket survey (per L)" },
+    { "item": "oil", "store": "tamimi", "pack": 1, "unit": "L", "price": 19.3, "source": "market", "captured": "2026-03", "area": "Argaam basket survey (per L)" },
+    { "item": "oil", "store": "panda", "pack": 1, "unit": "L", "price": 19.33, "source": "market", "captured": "2026-03", "area": "Argaam basket survey (per L)" },
+    { "item": "paste", "store": "lulu", "pack": 1, "unit": "pc", "price": 2.0, "source": "market", "captured": "2026-03", "area": "Argaam basket survey" },
+    { "item": "paste", "store": "othaim", "pack": 1, "unit": "pc", "price": 2.25, "source": "market", "captured": "2026-03", "area": "Argaam basket survey" },
+    { "item": "paste", "store": "tamimi", "pack": 1, "unit": "pc", "price": 1.95, "source": "market", "captured": "2026-03", "area": "Argaam basket survey" },
+    { "item": "paste", "store": "panda", "pack": 1, "unit": "pc", "price": 2.25, "source": "market", "captured": "2026-03", "area": "Argaam basket survey" }
+  ],
+  "held": [
+    { "item": "cucumber", "store": "tamimi", "pack": 1, "unit": "kg", "price": 12.95, "captured": "2026-10-28", "product": "Tamimi Markets Cucumber 1.0 KG", "reason": "More than double Panda's unit price; unit not confirmed" },
+    { "item": "garlic", "store": "tamimi", "pack": 0.5, "unit": "kg", "price": 18.98, "captured": "2026-10-28", "product": "Tamimi Markets Fresh Garlic 500 g", "reason": "Three times Panda's price; unit not confirmed" },
+    { "item": null, "store": "panda", "pack": 0.5, "unit": "kg", "price": 500.0, "captured": "2026-10-28", "product": "Fresh Veal T Bone (per 0.5 kg)", "reason": "Implausible; likely a page error" },
+    { "item": "wraps", "store": "tamimi", "pack": 1, "unit": "pc", "price": null, "captured": "2026-10-28", "product": "Tamimi Markets Corn Tortilla Bread 1 pc", "reason": "Price not captured" }
+  ]
+}

@@ -3,8 +3,8 @@ export type StoreId = 'lulu' | 'othaim' | 'tamimi' | 'panda';
 export type Aisle = 'produce' | 'meat' | 'dairy' | 'bakery' | 'pantry';
 export type Diet = 'any' | 'veg';
 export type Unit = 'kg' | 'L' | 'pc';
-/** market = taken from the Oct 2026 browser sample or the Argaam Feb-Mar 2026 basket; estimate = placeholder to replace with real data. */
-export type PriceSource = 'market' | 'mixed' | 'estimate';
+/** market = a recorded shelf price (owner capture or Argaam basket); estimate = fallback from the store factor. */
+export type PriceSource = 'market' | 'estimate';
 export type ProteinGroup = 'chicken' | 'lamb' | 'beef' | 'fish' | 'shrimp' | 'egg' | 'veg';
 export type Tag = 'quick' | 'highProtein' | 'comfort' | 'budget' | 'veg';
 
@@ -20,11 +20,18 @@ export interface Item {
   unit: Unit;
   /** Size of one shelf pack, in `unit`. */
   pack: number;
-  /** Price of one pack in SAR, per store. */
-  prices: Record<StoreId, number>;
-  source: PriceSource;
+  /** Price of one pack, per store. */
+  prices: Record<StoreId, Price>;
   /** Priced pro rata (eggs, rice, oil, spices) instead of rounded up to whole packs. */
   prorata?: boolean;
+}
+
+export interface Price {
+  /** Non-promotional shelf price of one pack, in SAR. */
+  sar: number;
+  source: PriceSource;
+  /** ISO date or month the price was recorded; absent for estimates. */
+  captured?: string;
 }
 
 export interface Ingredient {
@@ -54,6 +61,12 @@ export interface Settings {
   store: StoreId;
   people: number;
   diet: Diet;
+  /** Number of dinners to plan, 3 to 7. */
+  days: number;
+  /** Item ids the household does not eat; recipes using them are skipped. */
+  exclude: string[];
+  /** Item ids already at home; listed but not costed. */
+  pantry: string[];
 }
 
 export interface ListLine {
@@ -61,6 +74,9 @@ export interface ListLine {
   qty: number;
   packs: number;
   cost: number;
+  source: PriceSource;
+  /** Already at home (pantry); cost is 0 and it does not count toward the total. */
+  have: boolean;
 }
 
 export interface ShoppingList {
@@ -72,4 +88,6 @@ export interface Plan {
   recipeIds: string[];
   /** Incremented to vary results on "redo". */
   seed: number;
+  /** Recipe ids kept in place when the plan is rebuilt. */
+  locked: string[];
 }

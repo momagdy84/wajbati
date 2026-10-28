@@ -1,17 +1,31 @@
-import { makePlan, swapMeal, buildList } from '../src/planner';
+import { makePlan, swapMeal, buildList, compareStores, eligible, listFor, minBudgets } from '../src/planner';
 import { RECIPES } from '../src/data/recipes';
-import { ITEM_MAP } from '../src/data/items';
+import { ITEMS, ITEM_MAP, STORE_IDS, pricesAsOf } from '../src/data/items';
+import PRICES from '../src/data/prices.json';
+import { listText } from '../src/listText';
 import type { Settings, StoreId } from '../src/types';
 
 let fail = 0;
 const ok = (c: boolean, m: string) => { if (!c) { fail++; console.log('FAIL', m); } };
+const base: Settings = { lang: 'ar', budget: 300, store: 'lulu', people: 4, diet: 'any', days: 7, exclude: [], pantry: [] };
 
+// Data
 for (const r of RECIPES) for (const i of r.ingredients) ok(!!ITEM_MAP[i.item], `${r.id} missing item ${i.item}`);
+for (const it of ITEMS) for (const s of STORE_IDS) ok(it.prices[s].sar > 0, `${it.id}@${s} has a price`);
+ok(ITEM_MAP.cucumber.prices.tamimi.source === 'estimate', 'held Tamimi cucumber is not used');
+ok(ITEM_MAP.garlic.prices.tamimi.source === 'estimate', 'held Tamimi garlic is not used');
+ok(ITEM_MAP.wraps.prices.tamimi.sar === 7.95, 'Tamimi wraps use shelf price, not the 4.99 promo');
+ok(ITEM_MAP.tomato.prices.tamimi.sar === 9.5, 'Tamimi tomato 500 g record scaled to the 1 kg pack');
+ok(ITEM_MAP.milk.prices.panda.source === 'estimate', 'untraceable Panda milk price is an estimate');
+for (const r of PRICES.records) ok(!('promoPrice' in r) || (r as { promoPrice: number }).promoPrice < r.price, `promo below shelf for ${r.item}@${r.store}`);
+ok(pricesAsOf('lulu') === '2026-10-28', 'Lulu as-of date');
+ok(pricesAsOf('othaim') === '2026-03', 'Othaim only has the Argaam basket');
 
+// Core plan, every store and budget
 const stores: StoreId[] = ['lulu', 'othaim', 'tamimi', 'panda'];
 for (const store of stores) {
   for (const budget of [200, 300, 450]) {
-    const s: Settings = { lang: 'ar', budget, store, people: 4, diet: 'any' };
+    const s: Settings = { ...base, budget, store };
     const res = makePlan(s, 1);
     ok(new Set(res.plan.recipeIds).size === 7, 'distinct 7');
     ok(res.overBudget === (res.list.total > budget), 'flag consistent');
@@ -20,8 +34,102 @@ for (const store of stores) {
     console.log(store, budget, res.list.total, res.overBudget ? 'OVER' : 'ok');
   }
 }
-const v = makePlan({ lang: 'en', budget: 300, store: 'lulu', people: 4, diet: 'veg' }, 3);
+const v = makePlan({ ...base, lang: 'en', diet: 'veg' }, 3);
 ok(v.plan.recipeIds.every((id) => RECIPES.find((r) => r.id === id)!.tags.includes('veg')), 'veg only');
 console.log('veg', v.plan.recipeIds.length, v.list.total);
-console.log(fail ? 'FAILED' : 'ALL PASS');
+
+// Day count
+for (const days of [3, 4, 5, 6, 7]) {
+  const r = makePlan({ ...base, days }, 2);
+  ok(r.plan.recipeIds.length === days, `days=${days} gives ${days} meals`);
+  ok(new Set(r.plan.recipeIds).size === days, `days=${days} distinct`);
+}
+ok(makePlan({ ...base, days: 3 }, 2).list.total < makePlan({ ...base, days: 7 }, 2).list.total, '3 days cheaper than 7');
+
+// Locks
+{
+  const first = makePlan({ ...base, budget: 450 }, 5);
+  const keepA = first.plan.recipeIds[1], keepB = first.plan.recipeIds[4];
+  const locked = { ...first.plan, locked: [keepA, keepB] };
+  for (let seed = 6; seed < 16; seed++) {
+    const next = makePlan({ ...base, budget: 450 }, seed, locked);
+    ok(next.plan.recipeIds[1] === keepA && next.plan.recipeIds[4] === keepB, `locked meals stay on their day (seed ${seed})`);
+    ok(new Set(next.plan.recipeIds).size === 7, 'locked plan distinct');
+    ok(next.plan.locked.length === 2, 'locks carried over');
+  }
+  const sw = swapMeal({ ...base, budget: 450 }, locked, 1);
+  ok(sw.plan.recipeIds[1] === keepA, 'swap leaves a locked meal alone');
+  const shorter = makePlan({ ...base, budget: 450, days: 3 }, 7, locked);
+  ok(shorter.plan.recipeIds[1] === keepA && !shorter.plan.locked.includes(keepB), 'lock past the last day is dropped');
+}
+
+// Exclusions
+{
+  const s = { ...base, exclude: ['chicken', 'shrimp'] };
+  const pool = eligible(s);
+  ok(pool.every((r) => !r.ingredients.some((i) => i.item === 'chicken' || i.item === 'shrimp')), 'eligible respects exclusions');
+  for (let seed = 1; seed < 6; seed++) {
+    const r = makePlan(s, seed);
+    ok(r.plan.recipeIds.every((id) => pool.some((p) => p.id === id)), `excluded items never planned (seed ${seed})`);
+    ok(r.list.lines.every((l) => l.item.id !== 'chicken' && l.item.id !== 'shrimp'), 'excluded items not on list');
+  }
+  const lockedChicken = makePlan(base, 1);
+  const chickenId = lockedChicken.plan.recipeIds.find((id) => RECIPES.find((r) => r.id === id)!.ingredients.some((i) => i.item === 'chicken'));
+  if (chickenId) {
+    const r = makePlan(s, 2, { ...lockedChicken.plan, locked: [chickenId] });
+    ok(!r.plan.recipeIds.includes(chickenId), 'a locked meal that is now excluded is dropped');
+  }
+  const tiny = makePlan({ ...base, exclude: ['chicken', 'lamb', 'mince', 'fish', 'shrimp', 'eggs', 'milk', 'yoghurt', 'feta'] }, 1);
+  ok(tiny.plan.recipeIds.length <= 7, 'heavy exclusions do not crash');
+}
+
+// Pantry
+{
+  const ids = makePlan(base, 1).plan.recipeIds;
+  const full = listFor(base, ids);
+  const withPantry = listFor({ ...base, pantry: ['rice', 'oil', 'spices'] }, ids);
+  const saved = full.lines.filter((l) => ['rice', 'oil', 'spices'].includes(l.item.id)).reduce((n, l) => n + l.cost, 0);
+  ok(Math.abs(full.total - withPantry.total - saved) < 0.02, 'pantry removes exactly those items from the total');
+  ok(withPantry.lines.filter((l) => l.have).every((l) => l.cost === 0), 'pantry lines cost 0');
+  ok(withPantry.lines.length === full.lines.length, 'pantry lines still listed');
+}
+
+// Store comparison and minimum budget
+{
+  const ids = makePlan(base, 1).plan.recipeIds;
+  const cmp = compareStores(base, ids);
+  ok(cmp.length === 4 && new Set(cmp.map((c) => c.store)).size === 4, 'one row per store');
+  ok(cmp.every((c, i) => i === 0 || cmp[i - 1].total <= c.total), 'sorted cheapest first');
+  for (const c of cmp) ok(c.total === buildList(ids, 4, c.store).total, `${c.store} total matches buildList`);
+  ok(cmp.every((c) => c.estimated <= c.lines), 'estimate count within line count');
+  const mins = minBudgets({ ...base, budget: 200 });
+  for (const s of STORE_IDS) {
+    const r = makePlan({ ...base, budget: Math.ceil(mins[s] / 5) * 5, store: s }, 1);
+    ok(!r.overBudget, `suggested minimum budget works at ${s} (${mins[s]})`);
+  }
+  console.log('min budgets (4 people)', mins);
+}
+
+// Nutrition stays per serving; quantities scale with people
+{
+  const ids = makePlan(base, 1).plan.recipeIds;
+  const two = buildList(ids, 2, 'lulu'), six = buildList(ids, 6, 'lulu');
+  for (const l of two.lines) {
+    const m = six.lines.find((x) => x.item.id === l.item.id)!;
+    ok(Math.abs(m.qty - l.qty * 3) < 0.02, `${l.item.id} qty scales 2 -> 6 people`);
+  }
+}
+
+// Shared list text
+{
+  const s: Settings = { ...base, days: 3, pantry: ['rice'] };
+  const list = listFor(s, makePlan(s, 1).plan.recipeIds);
+  const ar = listText(list, s), en = listText(list, { ...s, lang: 'en' });
+  ok(ar.includes('ر.س') && !/\d/.test(ar), 'Arabic share text uses Arabic digits and ر.س');
+  ok(en.includes('SAR') && en.includes('Approximate total'), 'English share text');
+  ok(!en.includes('Basmati rice'), 'pantry items left off the shared list');
+  console.log(ar);
+}
+
+console.log(fail ? `FAILED (${fail})` : 'ALL PASS');
 process.exit(fail ? 1 : 0);

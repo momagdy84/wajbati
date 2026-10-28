@@ -58,12 +58,16 @@ export const ITEMS: Item[] = [
   make('okra', 'بامية', 'Okra', 'produce', 'kg', 0.5),
   make('lemon', 'ليمون', 'Lemons', 'produce', 'kg', 0.5),
   make('parsley', 'بقدونس', 'Parsley', 'produce', 'pc', 1),
+  make('coriander', 'كزبرة', 'Coriander', 'produce', 'pc', 1),
+  make('lettuce', 'خس', 'Lettuce', 'produce', 'pc', 1),
+  make('cauliflower', 'زهرة', 'Cauliflower', 'produce', 'kg', 1),
 
   make('chicken', 'دجاج طازج', 'Fresh chicken', 'meat', 'kg', 1),
   make('lamb', 'لحم ضأن', 'Lamb', 'meat', 'kg', 0.5),
   make('mince', 'لحم بقري مفروم', 'Minced beef', 'meat', 'kg', 0.5),
   make('fish', 'فيليه سمك أبيض', 'White fish fillet', 'meat', 'kg', 0.5),
   make('shrimp', 'روبيان', 'Shrimp', 'meat', 'kg', 0.5),
+  make('liver', 'كبدة دجاج', 'Chicken liver', 'meat', 'kg', 0.5),
 
   // Eggs: 30-egg tray, priced per egg.
   make('eggs', 'بيض', 'Eggs', 'dairy', 'pc', 30, true),
@@ -71,9 +75,12 @@ export const ITEMS: Item[] = [
   make('yoghurt', 'زبادي', 'Yoghurt', 'dairy', 'kg', 1),
   make('feta', 'جبنة فيتا', 'Feta cheese', 'dairy', 'kg', 0.4),
   make('butter', 'زبدة', 'Butter', 'dairy', 'kg', 0.2),
+  make('cheese', 'جبنة موزاريلا', 'Mozzarella', 'dairy', 'kg', 0.2),
+  make('labneh', 'لبنة', 'Labneh', 'dairy', 'kg', 0.4),
 
-  make('bread', 'خبز عربي', 'Flatbread', 'bakery', 'pc', 1),
-  make('wraps', 'خبز لفائف', 'Wrap bread', 'bakery', 'pc', 1),
+  // Bread is counted in loaves (bag of 5) and wraps in pieces (pack of 6), bought in whole packs.
+  make('bread', 'خبز عربي', 'Flatbread', 'bakery', 'pc', 5),
+  make('wraps', 'خبز لفائف', 'Wrap bread', 'bakery', 'pc', 6),
 
   // Rice, oil and spices are bought in bulk and priced pro rata.
   make('rice', 'أرز بسمتي', 'Basmati rice', 'pantry', 'kg', 1, true),
@@ -84,6 +91,15 @@ export const ITEMS: Item[] = [
   make('foul', 'فول معلب', 'Canned foul', 'pantry', 'pc', 1),
   make('pasta', 'مكرونة', 'Pasta', 'pantry', 'kg', 0.5),
   make('spices', 'بهارات', 'Spice mix', 'pantry', 'pc', 1, true),
+  make('jareesh', 'جريش', 'Crushed wheat (jareesh)', 'pantry', 'kg', 1, true),
+  make('bulgur', 'برغل', 'Bulgur', 'pantry', 'kg', 1, true),
+  make('couscous', 'كسكس', 'Couscous', 'pantry', 'kg', 1, true),
+  make('flour', 'دقيق', 'Flour', 'pantry', 'kg', 1, true),
+  make('vermicelli', 'شعيرية', 'Vermicelli', 'pantry', 'pc', 1),
+  make('beans', 'فاصوليا بيضاء معلبة', 'Canned white beans', 'pantry', 'pc', 1),
+  make('tuna', 'تونة معلبة', 'Canned tuna', 'pantry', 'pc', 1),
+  make('tahini', 'طحينة', 'Tahini', 'pantry', 'kg', 0.5, true),
+  make('frozenveg', 'خضار مشكلة مجمدة', 'Frozen mixed vegetables', 'pantry', 'kg', 0.4),
 ];
 
 export const ITEM_MAP: Record<string, Item> = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
@@ -95,10 +111,10 @@ export function pricesAsOf(store: StoreId): string | null {
 }
 
 /** Items the user may exclude from plans. */
-export const EXCLUDABLE = ['chicken', 'lamb', 'mince', 'fish', 'shrimp', 'eggs', 'milk', 'yoghurt', 'feta', 'eggplant', 'okra', 'spinach', 'zucchini'];
+export const EXCLUDABLE = ['chicken', 'lamb', 'mince', 'fish', 'shrimp', 'liver', 'tuna', 'eggs', 'milk', 'yoghurt', 'feta', 'eggplant', 'okra', 'spinach', 'zucchini'];
 
 /** Staples a household may already have at home. */
-export const PANTRY_STAPLES = ['rice', 'oil', 'spices', 'paste', 'lentils', 'pasta', 'garlic', 'onion', 'butter'];
+export const PANTRY_STAPLES = ['rice', 'oil', 'spices', 'paste', 'lentils', 'pasta', 'flour', 'tahini', 'garlic', 'onion', 'butter'];
 
 export const STORES: { id: StoreId; name: Bilingual }[] = [
   { id: 'lulu', name: { ar: 'لولو', en: 'Lulu' } },

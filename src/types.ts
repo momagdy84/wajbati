@@ -6,7 +6,9 @@ export type Unit = 'kg' | 'L' | 'pc';
 /** market = a recorded shelf price (owner capture or Argaam basket); estimate = fallback from the store factor. */
 export type PriceSource = 'market' | 'estimate';
 export type ProteinGroup = 'chicken' | 'lamb' | 'beef' | 'fish' | 'shrimp' | 'egg' | 'veg';
-export type Tag = 'quick' | 'highProtein' | 'comfort' | 'budget' | 'veg';
+/** quick, highProtein, veg and budget are derived from the recipe data; comfort and kids are set by hand. */
+export type Tag = 'quick' | 'highProtein' | 'comfort' | 'budget' | 'veg' | 'kids';
+export type Cuisine = 'saudi' | 'gulf' | 'yemeni' | 'levant' | 'egyptian' | 'maghreb' | 'international';
 
 export interface Bilingual {
   ar: string;
@@ -43,6 +45,7 @@ export interface Ingredient {
 export interface Recipe {
   id: string;
   name: Bilingual;
+  cuisine: Cuisine;
   minutes: number;
   /** Per serving, approximate. */
   kcal: number;

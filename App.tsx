@@ -176,6 +176,20 @@ function OverBudget({ settings, ctx, onSettings }: { settings: Settings; ctx: Ct
   const alt = STORES.map((s) => s.id)
     .filter((id) => id !== settings.store && mins[id] <= settings.budget)
     .sort((a, b) => mins[a] - mins[b])[0];
+  if (need <= settings.budget) {
+    // A plan within budget exists; this one went over through swaps or kept meals.
+    return (
+      <View style={styles.warnBox}>
+        <Text style={[styles.warnTitle, txt]}>{t('overPlanTitle', lang)}</Text>
+        <Text style={[styles.warnBody, txt]}>{tf('overPlanBody', lang, { b: money(settings.budget, lang) })}</Text>
+        <View style={[row, styles.wrap, { marginTop: 8 }]}>
+          <Pressable style={styles.ghost} onPress={() => onSettings(settings)}>
+            <Text style={styles.ghostText}>{tf('overPlanAction', lang, { b: money(settings.budget, lang) })}</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
   return (
     <View style={styles.warnBox}>
       <Text style={[styles.warnTitle, txt]}>
@@ -351,6 +365,11 @@ function RecipeView({ recipe, settings, ctx, onBack }: { recipe: Recipe; setting
     <ScrollView contentContainerStyle={styles.pad}>
       <Pressable onPress={onBack} accessibilityRole="button"><Text style={[styles.link, txt]}>{t('back', lang)}</Text></Pressable>
       <Text style={[styles.h1, txt]} accessibilityRole="header">{recipe.name[lang]}</Text>
+      <View style={[row, styles.wrap]}>
+        {[`cuisine.${recipe.cuisine}` as const, ...recipe.tags.map((g) => `tag.${g}` as const)].map((k) => (
+          <Text key={k} style={styles.tag}>{t(k, lang)}</Text>
+        ))}
+      </View>
       <Text style={[styles.small, txt]}>
         {num(recipe.minutes, lang)} {t('minutes', lang)} · {tf('servings', lang, { p: num(settings.people, lang) })}
       </Text>
@@ -498,6 +517,7 @@ const styles = StyleSheet.create({
   done: { textDecorationLine: 'line-through', color: C.inkSoft },
   price: { fontFamily: F.bold, fontSize: 15, color: C.ink },
   totalRow: { justifyContent: 'space-between', alignItems: 'center', paddingTop: 8 },
+  tag: { fontFamily: F.medium, fontSize: 12, color: C.ink, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, overflow: 'hidden' },
   stepNum: { fontFamily: F.display, fontSize: 18, color: C.sumac, width: 22 },
   input: { fontFamily: F.bold, fontSize: 22, color: C.ink, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 8, minWidth: 110 },
   wrap: { flexWrap: 'wrap', gap: 8 },

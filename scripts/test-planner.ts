@@ -1,5 +1,5 @@
 import { makePlan, swapMeal, buildList, compareStores, eligible, listFor, minBudgets } from '../src/planner';
-import { RECIPES } from '../src/data/recipes';
+import { RECIPES, costPerServing, BUDGET_PER_SERVING, QUICK_MINUTES, HIGH_PROTEIN } from '../src/data/recipes';
 import { ITEMS, ITEM_MAP, STORE_IDS, pricesAsOf } from '../src/data/items';
 import PRICES from '../src/data/prices.json';
 import { listText } from '../src/listText';
@@ -20,6 +20,24 @@ ok(ITEM_MAP.milk.prices.panda.source === 'estimate', 'untraceable Panda milk pri
 for (const r of PRICES.records) ok(!('promoPrice' in r) || (r as { promoPrice: number }).promoPrice < r.price, `promo below shelf for ${r.item}@${r.store}`);
 ok(pricesAsOf('lulu') === '2026-10-28', 'Lulu as-of date');
 ok(pricesAsOf('othaim') === '2026-03', 'Othaim only has the Argaam basket');
+
+// Recipes
+ok(RECIPES.length >= 60, `at least 60 recipes (${RECIPES.length})`);
+ok(new Set(RECIPES.map((r) => r.id)).size === RECIPES.length, 'recipe ids unique');
+ok(new Set(RECIPES.map((r) => r.name.ar)).size === RECIPES.length, 'Arabic names unique');
+for (const r of RECIPES) {
+  ok(r.steps.ar.length === r.steps.en.length && r.steps.ar.length >= 3, `${r.id} has matching Arabic and English steps`);
+  ok(r.tags.includes('quick') === r.minutes <= QUICK_MINUTES, `${r.id} quick tag matches minutes`);
+  ok(r.tags.includes('highProtein') === r.protein >= HIGH_PROTEIN, `${r.id} high-protein tag matches protein`);
+  ok(r.tags.includes('budget') === costPerServing(r.ingredients) <= BUDGET_PER_SERVING, `${r.id} budget tag matches cost`);
+  const meat = r.ingredients.some((i) => ITEM_MAP[i.item].aisle === 'meat' || i.item === 'tuna');
+  ok(r.tags.includes('veg') === !meat, `${r.id} veg tag matches ingredients`);
+  ok((r.group === 'veg' || r.group === 'egg') === !meat, `${r.id} protein group agrees with ingredients`);
+  ok(new Set(r.ingredients.map((i) => i.item)).size === r.ingredients.length, `${r.id} lists each item once`);
+  ok(r.kcal > 0 && r.protein > 0 && r.kcal >= r.protein * 4, `${r.id} nutrition is plausible`);
+}
+for (const id of Object.keys(PRICES.estimates)) ok(!!ITEM_MAP[id], `estimate ${id} has an item`);
+ok(eligible({ diet: 'veg', exclude: [] }).length >= 14, 'enough vegetarian recipes for two weeks');
 
 // Core plan, every store and budget
 const stores: StoreId[] = ['lulu', 'othaim', 'tamimi', 'panda'];

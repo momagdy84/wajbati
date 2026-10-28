@@ -46,10 +46,13 @@ export function buildList(recipeIds: string[], people: number, store: StoreId, h
 /** The grocery list for a plan under the user's settings. */
 export const listFor = (s: Settings, ids: string[], store: StoreId = s.store) => buildList(ids, s.people, store, s.pantry);
 
-/** Recipes allowed by the diet and the excluded ingredients. */
-export function eligible(s: Pick<Settings, 'diet' | 'exclude'>): Recipe[] {
+/** Recipes allowed by the diet, the excluded ingredients and the kitchen equipment. */
+export function eligible(s: Pick<Settings, 'diet' | 'exclude' | 'tools'>): Recipe[] {
   return RECIPES.filter(
-    (r) => (s.diet !== 'veg' || r.tags.includes('veg')) && !r.ingredients.some((i) => s.exclude.includes(i.item)),
+    (r) =>
+      (s.diet !== 'veg' || r.tags.includes('veg')) &&
+      !r.ingredients.some((i) => s.exclude.includes(i.item)) &&
+      r.needs.every((n) => s.tools.includes(n)),
   );
 }
 

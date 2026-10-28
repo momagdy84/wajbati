@@ -2,6 +2,8 @@ export type Lang = 'ar' | 'en';
 export type StoreId = 'lulu' | 'othaim' | 'tamimi' | 'panda';
 export type Aisle = 'produce' | 'meat' | 'dairy' | 'bakery' | 'pantry';
 export type Diet = 'any' | 'veg';
+/** Cooking equipment a household may have. oven also covers a grill. */
+export type Tool = 'stove' | 'oven' | 'pressure' | 'airfryer' | 'ricecooker' | 'blender';
 export type Unit = 'kg' | 'L' | 'pc';
 /** market = a recorded shelf price (owner capture or Argaam basket); estimate = fallback from the store factor. */
 export type PriceSource = 'market' | 'estimate';
@@ -46,6 +48,8 @@ export interface Recipe {
   id: string;
   name: Bilingual;
   cuisine: Cuisine;
+  /** Equipment the recipe cannot be made without. */
+  needs: Tool[];
   minutes: number;
   /** Per serving, approximate. */
   kcal: number;
@@ -64,6 +68,8 @@ export interface Settings {
   store: StoreId;
   people: number;
   diet: Diet;
+  /** Equipment the household has; recipes needing anything else are skipped. */
+  tools: Tool[];
   /** Number of dinners to plan, 3 to 7. */
   days: number;
   /** Item ids the household does not eat; recipes using them are skipped. */

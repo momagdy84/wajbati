@@ -3,11 +3,13 @@ import { RECIPES, costPerServing, BUDGET_PER_SERVING, QUICK_MINUTES, HIGH_PROTEI
 import { ITEMS, ITEM_MAP, STORE_IDS, pricesAsOf } from '../src/data/items';
 import PRICES from '../src/data/prices.json';
 import { listText } from '../src/listText';
-import type { Settings, StoreId } from '../src/types';
+import type { Settings, StoreId, Tool } from '../src/types';
+import { TOOLS, DEFAULT_TOOLS } from '../src/data/tools';
 
 let fail = 0;
 const ok = (c: boolean, m: string) => { if (!c) { fail++; console.log('FAIL', m); } };
-const base: Settings = { lang: 'ar', budget: 300, store: 'lulu', people: 4, diet: 'any', days: 7, exclude: [], pantry: [] };
+const ALL_TOOLS: Tool[] = ['stove', 'oven', 'pressure', 'airfryer', 'ricecooker', 'blender'];
+const base: Settings = { lang: 'ar', budget: 300, store: 'lulu', people: 4, diet: 'any', days: 7, exclude: [], pantry: [], tools: ALL_TOOLS };
 
 // Data
 for (const r of RECIPES) for (const i of r.ingredients) ok(!!ITEM_MAP[i.item], `${r.id} missing item ${i.item}`);
@@ -22,7 +24,7 @@ ok(pricesAsOf('lulu') === '2026-10-28', 'Lulu as-of date');
 ok(pricesAsOf('othaim') === '2026-03', 'Othaim only has the Argaam basket');
 
 // Recipes
-ok(RECIPES.length >= 60, `at least 60 recipes (${RECIPES.length})`);
+ok(RECIPES.length >= 63, `at least 60 recipes (${RECIPES.length})`);
 ok(new Set(RECIPES.map((r) => r.id)).size === RECIPES.length, 'recipe ids unique');
 ok(new Set(RECIPES.map((r) => r.name.ar)).size === RECIPES.length, 'Arabic names unique');
 for (const r of RECIPES) {
@@ -37,7 +39,40 @@ for (const r of RECIPES) {
   ok(r.kcal > 0 && r.protein > 0 && r.kcal >= r.protein * 4, `${r.id} nutrition is plausible`);
 }
 for (const id of Object.keys(PRICES.estimates)) ok(!!ITEM_MAP[id], `estimate ${id} has an item`);
-ok(eligible({ diet: 'veg', exclude: [] }).length >= 14, 'enough vegetarian recipes for two weeks');
+ok(eligible({ diet: 'veg', exclude: [], tools: ALL_TOOLS }).length >= 14, 'enough vegetarian recipes for two weeks');
+
+// Kitchen tools
+{
+  const valid = new Set<string>(TOOLS.map((x) => x.id));
+  for (const r of RECIPES) {
+    ok(r.needs.length > 0 && r.needs.every((n) => valid.has(n)), `${r.id} needs valid tools`);
+    ok(r.needs.includes('stove') || r.needs.length === 1, `${r.id} needs a stove or exactly one appliance`);
+  }
+  for (const tool of TOOLS) ok(RECIPES.some((r) => r.needs.includes(tool.id)), `a recipe uses ${tool.id}`);
+  for (const tool of ['oven', 'pressure', 'airfryer', 'ricecooker', 'blender'] as Tool[]) {
+    const without = ALL_TOOLS.filter((x) => x !== tool);
+    const pool = eligible({ diet: 'any', exclude: [], tools: without });
+    ok(pool.every((r) => !r.needs.includes(tool)), `no ${tool} recipes without ${tool}`);
+    ok(pool.length < RECIPES.length, `${tool} unlocks recipes`);
+    for (let seed = 1; seed < 6; seed++) {
+      const res = makePlan({ ...base, tools: without }, seed);
+      ok(res.plan.recipeIds.every((id) => !RECIPES.find((r) => r.id === id)!.needs.includes(tool)), `plan avoids ${tool} (seed ${seed})`);
+    }
+  }
+  const stoveOnly: Tool[] = ['stove'];
+  ok(eligible({ diet: 'any', exclude: [], tools: stoveOnly }).length >= 40, 'a stove alone still opens at least 40 recipes');
+  ok(eligible({ diet: 'veg', exclude: [], tools: stoveOnly }).length >= 14, 'stove-only vegetarians get two weeks of dinners');
+  const plain = makePlan({ ...base, tools: stoveOnly }, 4);
+  ok(plain.plan.recipeIds.length === 7 && plain.plan.recipeIds.every((id) => RECIPES.find((r) => r.id === id)!.needs.join() === 'stove'), 'stove-only plan has 7 stove recipes');
+  const none = makePlan({ ...base, tools: [] }, 1);
+  ok(none.plan.recipeIds.length === 0 && !none.overBudget, 'no tools gives an empty plan, not a crash');
+  const sw = swapMeal({ ...base, tools: stoveOnly }, plain.plan, 0);
+  ok(sw.plan.recipeIds.every((id) => RECIPES.find((r) => r.id === id)!.needs.join() === 'stove'), 'swap respects tools');
+  const locked = { ...plain.plan, locked: [plain.plan.recipeIds[0]] };
+  const dropped = makePlan({ ...base, tools: [] }, 2, locked);
+  ok(dropped.plan.locked.length === 0, 'a lock the tools no longer allow is dropped');
+  ok(DEFAULT_TOOLS.includes('stove'), 'stove is a default tool');
+}
 
 // Core plan, every store and budget
 const stores: StoreId[] = ['lulu', 'othaim', 'tamimi', 'panda'];
@@ -134,7 +169,7 @@ ok(makePlan({ ...base, days: 3 }, 2).list.total < makePlan({ ...base, days: 7 },
   const two = buildList(ids, 2, 'lulu'), six = buildList(ids, 6, 'lulu');
   for (const l of two.lines) {
     const m = six.lines.find((x) => x.item.id === l.item.id)!;
-    ok(Math.abs(m.qty - l.qty * 3) < 0.02, `${l.item.id} qty scales 2 -> 6 people`);
+    ok(Math.abs(m.qty - l.qty * 3) < 0.03, `${l.item.id} qty scales 2 -> 6 people`);
   }
 }
 

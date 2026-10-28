@@ -10,6 +10,8 @@ import { C, F } from './src/theme';
 import { t, tf, num, money, date, DAYS, UNIT } from './src/i18n';
 import { AISLES, EXCLUDABLE, ITEM_MAP, PANTRY_STAPLES, STORES, pricesAsOf } from './src/data/items';
 import { RECIPE_MAP } from './src/data/recipes';
+import { DEFAULT_TOOLS, TOOLS, TOOL_MAP } from './src/data/tools';
+import { GROUP_STYLE } from './src/ui';
 import { compareStores, listFor, makePlan, minBudgets, swapMeal } from './src/planner';
 import { listText } from './src/listText';
 import { shareList } from './src/share';
@@ -22,8 +24,9 @@ if (Platform.OS !== 'web') {
   I18nManager.forceRTL(false);
 }
 
-const DEFAULTS: Settings = { lang: 'ar', budget: 300, store: 'lulu', people: 4, diet: 'any', days: 7, exclude: [], pantry: [] };
+const DEFAULTS: Settings = { lang: 'ar', budget: 300, store: 'lulu', people: 4, diet: 'any', days: 7, exclude: [], pantry: [], tools: DEFAULT_TOOLS };
 type Tab = 'plan' | 'list' | 'settings';
+const TAB_ICON: Record<Tab, string> = { plan: '\u{1F5D3}\uFE0F', list: '\u{1F6D2}', settings: '\u2699\uFE0F' };
 const storeName = (id: StoreId, lang: Settings['lang']) => STORES.find((s) => s.id === id)!.name[lang];
 
 export default function App() {
@@ -121,8 +124,10 @@ export default function App() {
               key={k} style={styles.tab} onPress={() => setTab(k)}
               accessibilityRole="tab" accessibilityState={{ selected: tab === k }}
             >
-              <Text style={[styles.tabText, tab === k && styles.tabOn]}>{t(k, lang)}</Text>
-              {tab === k && <View style={styles.tabDot} />}
+              <View style={[styles.tabInner, tab === k && styles.tabInnerOn]}>
+                <Text style={styles.tabIcon}>{TAB_ICON[k]}</Text>
+                <Text style={[styles.tabText, tab === k && styles.tabOn]}>{t(k, lang)}</Text>
+              </View>
             </Pressable>
           ))}
         </View>
@@ -147,22 +152,31 @@ function Screen({ children }: { children: React.ReactNode }) {
 }
 
 /** The budget strip: what the groceries cost against the weekly budget. */
+/** The budget strip: what the groceries cost against the weekly budget. */
 function Header({ settings, total, ctx, over }: { settings: Settings; total: number; ctx: Ctx; over: boolean }) {
   const { lang, row, txt } = ctx;
   const ratio = Math.min(total / settings.budget, 1);
-  const color = over ? C.sumac : ratio > 0.85 ? C.saffron : C.cardamom;
+  const warn = !over && ratio > 0.85;
+  const color = over ? C.sumac : warn ? C.saffron : C.cardamom;
+  const ink = over ? C.sumac : warn ? C.saffronDeep : C.cardamomDeep;
+  const bg = over ? C.sumacTint : warn ? C.saffronTint : C.cardamomTint;
   const left = settings.budget - total;
   const status = over ? `${t('over', lang)} ${money(-left, lang)}` : `${t('left', lang)} ${money(left, lang)}`;
   return (
     <View style={styles.header} accessible accessibilityLabel={`${t('spent', lang)} ${money(total, lang)} / ${money(settings.budget, lang)}. ${status}`}>
-      <View style={[row, { justifyContent: 'space-between', alignItems: 'baseline' }]}>
+      <View style={[row, { justifyContent: 'space-between', alignItems: 'center' }]}>
         <Text style={[styles.brand, txt]}>{t('appName', lang)}</Text>
-        <Text style={[styles.small, txt]}>{money(total, lang)} / {money(settings.budget, lang)}</Text>
+        <View style={[styles.pill, { backgroundColor: bg }]}>
+          <Text style={[styles.pillText, { color: ink }]}>{status}</Text>
+        </View>
+      </View>
+      <View style={[row, { alignItems: 'baseline', gap: 8 }]}>
+        <Text style={styles.bigNum}>{money(total, lang)}</Text>
+        <Text style={styles.small}>/ {money(settings.budget, lang)}</Text>
       </View>
       <View style={[styles.meter, { flexDirection: ctx.rtl ? 'row-reverse' : 'row' }]}>
-        <View style={{ width: `${ratio * 100}%`, backgroundColor: color, height: '100%', borderRadius: 6 }} />
+        <View style={{ width: `${ratio * 100}%`, backgroundColor: color, height: '100%', borderRadius: 7 }} />
       </View>
-      <Text style={[styles.small, txt, { color: over ? C.sumac : C.inkSoft }]}>{status}</Text>
     </View>
   );
 }
@@ -225,28 +239,38 @@ function PlanView(p: {
       {p.plan.recipeIds.map((id, i) => {
         const r = RECIPE_MAP[id];
         const kept = p.plan.locked.includes(id);
+        const g = GROUP_STYLE[r.group];
+        const extra = r.needs.filter((n) => n !== 'stove');
         return (
-          <View key={id} style={[styles.card, kept && styles.cardKept, row, { alignItems: 'flex-start', gap: 10 }]}>
-            <Text style={styles.dayChip}>{DAYS[lang][i]}</Text>
-            <View style={{ flex: 1, gap: 8 }}>
-              <Pressable onPress={() => p.onOpen(id)} accessibilityRole="button">
+          <View key={id} style={[styles.card, kept && styles.cardKept, row, { alignItems: 'center', gap: 14 }]}>
+            <Pressable
+              onPress={() => p.onOpen(id)} accessibilityRole="button" accessibilityLabel={`${DAYS[lang][i]}, ${r.name[lang]}`}
+              style={[styles.tile, { backgroundColor: g.tint }]}
+            >
+              <Text style={styles.tileEmoji}>{g.icon}</Text>
+              <Text style={styles.tileDay}>{DAYS[lang][i]}</Text>
+            </Pressable>
+            <View style={{ flex: 1 }}>
+              <Pressable onPress={() => p.onOpen(id)} accessibilityRole="button" style={{ gap: 2 }}>
                 <Text style={[styles.cardTitle, txt]}>{r.name[lang]}</Text>
                 <Text style={[styles.small, txt]}>
                   {num(r.minutes, lang)} {t('minutes', lang)} · {num(r.kcal, lang)} {t('kcal', lang)} · {num(r.protein, lang)}{t('grams', lang)} {t('protein', lang)}
                 </Text>
-                {kept && <Text style={[styles.keptTag, txt]}>{t('locked', lang)}</Text>}
+                {extra.length > 0 && (
+                  <Text style={[styles.small, txt]}>{extra.map((n) => `${TOOL_MAP[n].icon} ${TOOL_MAP[n].name[lang]}`).join(' · ')}</Text>
+                )}
               </Pressable>
-              <View style={[row, { gap: 6 }]}>
+              <View style={[row, { gap: 20 }]}>
                 <Pressable
-                  onPress={() => p.onLock(id)} style={[styles.ghost, kept && styles.ghostOn]}
+                  onPress={() => p.onLock(id)} style={styles.action}
                   accessibilityRole="switch" accessibilityState={{ checked: kept }}
-                  accessibilityLabel={`${t('lock', lang)} ${r.name[lang]}`}
+                  accessibilityLabel={`${kept ? t('unlock', lang) : t('lock', lang)} ${r.name[lang]}`}
                 >
-                  <Text style={[styles.ghostText, kept && { color: '#fff' }]}>{kept ? t('unlock', lang) : t('lock', lang)}</Text>
+                  <Text style={[styles.actionText, kept && { color: C.cardamomDeep }]}>{kept ? `\u{1F512} ${t('unlock', lang)}` : t('lock', lang)}</Text>
                 </Pressable>
                 {!kept && (
-                  <Pressable onPress={() => p.onSwap(i)} style={styles.ghost} accessibilityLabel={`${t('swap', lang)} ${r.name[lang]}`}>
-                    <Text style={styles.ghostText}>{t('swap', lang)}</Text>
+                  <Pressable onPress={() => p.onSwap(i)} style={styles.action} accessibilityLabel={`${t('swap', lang)} ${r.name[lang]}`}>
+                    <Text style={styles.actionText}>{t('swap', lang)}</Text>
                   </Pressable>
                 )}
               </View>
@@ -254,7 +278,7 @@ function PlanView(p: {
           </View>
         );
       })}
-      <Pressable onPress={p.onRedo} style={styles.primary}>
+      <Pressable onPress={p.onRedo} style={styles.primary} accessibilityRole="button">
         <Text style={styles.primaryText}>{t('redo', lang)}</Text>
       </Pressable>
       {p.plan.locked.length > 0 && <Text style={[styles.small, txt]}>{t('lockHint', lang)}</Text>}
@@ -361,21 +385,31 @@ function ListView(p: {
 function RecipeView({ recipe, settings, ctx, onBack }: { recipe: Recipe; settings: Settings; ctx: Ctx; onBack: () => void }) {
   const { lang, row, txt } = ctx;
   const scale = settings.people / 4;
+  const g = GROUP_STYLE[recipe.group];
   return (
     <ScrollView contentContainerStyle={styles.pad}>
-      <Pressable onPress={onBack} accessibilityRole="button"><Text style={[styles.link, txt]}>{t('back', lang)}</Text></Pressable>
-      <Text style={[styles.h1, txt]} accessibilityRole="header">{recipe.name[lang]}</Text>
+      <Pressable onPress={onBack} accessibilityRole="button" style={styles.action}><Text style={[styles.actionText, txt]}>{t('back', lang)}</Text></Pressable>
+      <View style={[styles.heroCard, { backgroundColor: g.tint }]}>
+        <Text style={styles.heroEmoji}>{g.icon}</Text>
+        <Text style={[styles.h1, txt]} accessibilityRole="header">{recipe.name[lang]}</Text>
+        <Text style={[styles.small, txt, { color: C.ink }]}>
+          {num(recipe.minutes, lang)} {t('minutes', lang)} · {tf('servings', lang, { p: num(settings.people, lang) })}
+        </Text>
+        <Text style={[styles.small, txt, { color: C.ink }]}>
+          {t('perServing', lang)}: {num(recipe.kcal, lang)} {t('kcal', lang)} · {num(recipe.protein, lang)}{t('grams', lang)} {t('protein', lang)}
+        </Text>
+      </View>
       <View style={[row, styles.wrap]}>
-        {[`cuisine.${recipe.cuisine}` as const, ...recipe.tags.map((g) => `tag.${g}` as const)].map((k) => (
+        {[`cuisine.${recipe.cuisine}` as const, ...recipe.tags.map((g2) => `tag.${g2}` as const)].map((k) => (
           <Text key={k} style={styles.tag}>{t(k, lang)}</Text>
         ))}
       </View>
-      <Text style={[styles.small, txt]}>
-        {num(recipe.minutes, lang)} {t('minutes', lang)} · {tf('servings', lang, { p: num(settings.people, lang) })}
-      </Text>
-      <Text style={[styles.small, txt]}>
-        {t('perServing', lang)}: {num(recipe.kcal, lang)} {t('kcal', lang)} · {num(recipe.protein, lang)}{t('grams', lang)} {t('protein', lang)}
-      </Text>
+      <Text style={[styles.section, txt]}>{t('needsTools', lang)}</Text>
+      <View style={[row, styles.wrap]}>
+        {recipe.needs.map((n) => (
+          <Text key={n} style={[styles.tag, settings.tools.includes(n) ? null : styles.tagMissing]}>{TOOL_MAP[n].icon} {TOOL_MAP[n].name[lang]}</Text>
+        ))}
+      </View>
       <Text style={[styles.section, txt]}>{t('ingredients', lang)}</Text>
       <View style={styles.card}>
         {recipe.ingredients.map((i, n) => {
@@ -409,7 +443,7 @@ function Onboarding({ initial, ctx, onDone, settingsMode }: {
   const rtl = lang === 'ar';
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
   const txt = { textAlign: rtl ? ('right' as const) : ('left' as const), writingDirection: rtl ? ('rtl' as const) : ('ltr' as const) };
-  const toggle = (arr: string[], id: string) => (arr.includes(id) ? arr.filter((x) => x !== id) : [...arr, id]);
+  const toggle = <T extends string>(arr: T[], id: T) => (arr.includes(id) ? arr.filter((x) => x !== id) : [...arr, id]);
   const Chip = ({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) => (
     <Pressable onPress={onPress} style={[styles.chip, on && styles.chipOn]} accessibilityRole="button" accessibilityState={{ selected: on }}>
       <Text style={[styles.chipText, on && { color: '#fff' }]}>{label}</Text>
@@ -423,56 +457,82 @@ function Onboarding({ initial, ctx, onDone, settingsMode }: {
           <Text style={[styles.body, txt]}>{t('tagline', lang)}</Text>
         </>
       )}
-      <Pressable onPress={() => setS({ ...s, lang: rtl ? 'en' : 'ar' })} style={{ alignSelf: rtl ? 'flex-end' : 'flex-start' }}>
-        <Text style={styles.link}>{t('language', lang)}</Text>
+      <Pressable onPress={() => setS({ ...s, lang: rtl ? 'en' : 'ar' })} style={[styles.action, { alignSelf: rtl ? 'flex-end' : 'flex-start' }]}>
+        <Text style={styles.actionText}>{t('language', lang)}</Text>
       </Pressable>
 
-      <Text style={[styles.section, txt]}>{t('budget', lang)}</Text>
-      <View style={[row, { alignItems: 'center', gap: 8 }]}>
-        <TextInput
-          value={String(s.budget)} keyboardType="numeric" style={[styles.input, txt]} accessibilityLabel={t('budget', lang)}
-          onChangeText={(v) => setS({ ...s, budget: Math.max(0, parseInt(v.replace(/\D/g, ''), 10) || 0) })}
-        />
-        <Text style={styles.body}>{t('sar', lang)}</Text>
+      <View style={styles.group}>
+        <Text style={[styles.section, txt, styles.groupTitle]}>{t('budget', lang)}</Text>
+        <View style={[row, { alignItems: 'center', gap: 8 }]}>
+          <TextInput
+            value={String(s.budget)} keyboardType="numeric" style={[styles.input, txt]} accessibilityLabel={t('budget', lang)}
+            onChangeText={(v) => setS({ ...s, budget: Math.max(0, parseInt(v.replace(/\D/g, ''), 10) || 0) })}
+          />
+          <Text style={styles.body}>{t('sar', lang)}</Text>
+        </View>
+        <Text style={[styles.section, txt]}>{t('store', lang)}</Text>
+        <View style={[row, styles.wrap]}>
+          {STORES.map((st) => <Chip key={st.id} on={s.store === st.id} label={st.name[lang]} onPress={() => setS({ ...s, store: st.id })} />)}
+        </View>
       </View>
 
-      <Text style={[styles.section, txt]}>{t('store', lang)}</Text>
-      <View style={[row, styles.wrap]}>
-        {STORES.map((st) => <Chip key={st.id} on={s.store === st.id} label={st.name[lang]} onPress={() => setS({ ...s, store: st.id })} />)}
+      <View style={styles.group}>
+        <Text style={[styles.section, txt, styles.groupTitle]}>{t('people', lang)}</Text>
+        <View style={[row, styles.wrap]}>
+          {[1, 2, 3, 4, 5, 6].map((n) => <Chip key={n} on={s.people === n} label={num(n, lang)} onPress={() => setS({ ...s, people: n })} />)}
+        </View>
+        <Text style={[styles.section, txt]}>{t('days', lang)}</Text>
+        <View style={[row, styles.wrap]}>
+          {[3, 4, 5, 6, 7].map((n) => <Chip key={n} on={s.days === n} label={num(n, lang)} onPress={() => setS({ ...s, days: n })} />)}
+        </View>
       </View>
 
-      <Text style={[styles.section, txt]}>{t('people', lang)}</Text>
-      <View style={[row, styles.wrap]}>
-        {[1, 2, 3, 4, 5, 6].map((n) => <Chip key={n} on={s.people === n} label={num(n, lang)} onPress={() => setS({ ...s, people: n })} />)}
+      <View style={styles.group}>
+        <Text style={[styles.section, txt, styles.groupTitle]}>{t('tools', lang)}</Text>
+        <Text style={[styles.small, txt]}>{t('toolsHint', lang)}</Text>
+        <View style={[row, styles.wrap]}>
+          {TOOLS.map((tool) => {
+            const on = s.tools.includes(tool.id);
+            return (
+              <Pressable
+                key={tool.id} onPress={() => setS({ ...s, tools: toggle(s.tools, tool.id) })}
+                style={[styles.toolTile, row, on && styles.toolTileOn]}
+                accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={tool.name[lang]}
+              >
+                <Text style={styles.toolIcon}>{tool.icon}</Text>
+                <Text style={[styles.toolName, txt, { flex: 1 }]}>{tool.name[lang]}</Text>
+                <View style={[styles.box, on && styles.boxOn]}>{on && <Text style={styles.boxTick}>{'\u2713'}</Text>}</View>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
 
-      <Text style={[styles.section, txt]}>{t('days', lang)}</Text>
-      <View style={[row, styles.wrap]}>
-        {[3, 4, 5, 6, 7].map((n) => <Chip key={n} on={s.days === n} label={num(n, lang)} onPress={() => setS({ ...s, days: n })} />)}
+      <View style={styles.group}>
+        <Text style={[styles.section, txt, styles.groupTitle]}>{t('diet', lang)}</Text>
+        <View style={[row, styles.wrap]}>
+          <Chip on={s.diet === 'any'} label={t('any', lang)} onPress={() => setS({ ...s, diet: 'any' })} />
+          <Chip on={s.diet === 'veg'} label={t('veg', lang)} onPress={() => setS({ ...s, diet: 'veg' })} />
+        </View>
+        <Text style={[styles.section, txt]}>{t('exclude', lang)}</Text>
+        <View style={[row, styles.wrap]}>
+          {EXCLUDABLE.map((id) => (
+            <Chip key={id} on={s.exclude.includes(id)} label={ITEM_MAP[id].name[lang]} onPress={() => setS({ ...s, exclude: toggle(s.exclude, id) })} />
+          ))}
+        </View>
       </View>
 
-      <Text style={[styles.section, txt]}>{t('diet', lang)}</Text>
-      <View style={[row, styles.wrap]}>
-        <Chip on={s.diet === 'any'} label={t('any', lang)} onPress={() => setS({ ...s, diet: 'any' })} />
-        <Chip on={s.diet === 'veg'} label={t('veg', lang)} onPress={() => setS({ ...s, diet: 'veg' })} />
+      <View style={styles.group}>
+        <Text style={[styles.section, txt, styles.groupTitle]}>{t('pantryTitle', lang)}</Text>
+        <Text style={[styles.small, txt]}>{t('pantryHint', lang)}</Text>
+        <View style={[row, styles.wrap]}>
+          {PANTRY_STAPLES.map((id) => (
+            <Chip key={id} on={s.pantry.includes(id)} label={ITEM_MAP[id].name[lang]} onPress={() => setS({ ...s, pantry: toggle(s.pantry, id) })} />
+          ))}
+        </View>
       </View>
 
-      <Text style={[styles.section, txt]}>{t('exclude', lang)}</Text>
-      <View style={[row, styles.wrap]}>
-        {EXCLUDABLE.map((id) => (
-          <Chip key={id} on={s.exclude.includes(id)} label={ITEM_MAP[id].name[lang]} onPress={() => setS({ ...s, exclude: toggle(s.exclude, id) })} />
-        ))}
-      </View>
-
-      <Text style={[styles.section, txt]}>{t('pantryTitle', lang)}</Text>
-      <Text style={[styles.small, txt]}>{t('pantryHint', lang)}</Text>
-      <View style={[row, styles.wrap]}>
-        {PANTRY_STAPLES.map((id) => (
-          <Chip key={id} on={s.pantry.includes(id)} label={ITEM_MAP[id].name[lang]} onPress={() => setS({ ...s, pantry: toggle(s.pantry, id) })} />
-        ))}
-      </View>
-
-      <Pressable onPress={() => s.budget > 0 && onDone(s)} style={[styles.primary, s.budget <= 0 && { opacity: 0.4 }]} accessibilityState={{ disabled: s.budget <= 0 }}>
+      <Pressable onPress={() => s.budget > 0 && onDone(s)} style={[styles.primary, s.budget <= 0 && { opacity: 0.4 }]} accessibilityRole="button" accessibilityState={{ disabled: s.budget <= 0 }}>
         <Text style={styles.primaryText}>{settingsMode ? t('save', lang) : t('makePlan', lang)}</Text>
       </Pressable>
       <Text style={[styles.small, txt, { marginTop: 12 }]}>{t('note', lang)}</Text>
@@ -484,9 +544,12 @@ function Onboarding({ initial, ctx, onDone, settingsMode }: {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg, alignItems: 'center' },
   shell: { flex: 1, width: '100%', maxWidth: 560 },
-  header: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 10, gap: 6, backgroundColor: C.bg },
+  header: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12, gap: 6, backgroundColor: C.bg },
+  pill: { borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5 },
+  pillText: { fontFamily: F.bold, fontSize: 13 },
+  bigNum: { fontFamily: F.display, fontSize: 38, color: C.ink, lineHeight: 46 },
   brand: { fontFamily: F.display, fontSize: 26, color: C.ink },
-  meter: { height: 12, backgroundColor: C.line, borderRadius: 6, overflow: 'hidden' },
+  meter: { height: 14, backgroundColor: C.line, borderRadius: 7, overflow: 'hidden', borderWidth: 1, borderColor: '#BFC3B9' },
   pad: { padding: 16, gap: 10, paddingBottom: 32 },
   hero: { fontFamily: F.display, fontSize: 44, color: C.ink },
   h1: { fontFamily: F.display, fontSize: 30, color: C.ink },
@@ -494,22 +557,35 @@ const styles = StyleSheet.create({
   body: { fontFamily: F.body, fontSize: 16, color: C.ink },
   small: { fontFamily: F.body, fontSize: 13, color: C.inkSoft },
   link: { fontFamily: F.medium, fontSize: 15, color: C.sumac, paddingVertical: 4 },
-  card: { backgroundColor: C.card, borderRadius: 14, padding: 14, borderWidth: 1, borderColor: C.line },
-  cardKept: { borderColor: C.ink },
+  action: { minHeight: 44, justifyContent: 'center' },
+  actionText: { fontFamily: F.bold, fontSize: 14, color: C.sumac },
+  tile: { width: 68, height: 68, borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: 0 },
+  tileEmoji: { fontSize: 30, lineHeight: 36 },
+  tileDay: { fontFamily: F.medium, fontSize: 11, color: C.ink },
+  heroCard: { borderRadius: 22, padding: 20, gap: 4 },
+  heroEmoji: { fontSize: 52, lineHeight: 64 },
+  group: { backgroundColor: C.card, borderRadius: 18, padding: 16, gap: 10, borderWidth: 1, borderColor: C.line },
+  groupTitle: { marginTop: 0, fontSize: 18 },
+  toolTile: { flexBasis: '47%', flexGrow: 1, alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1.5, borderColor: C.line, backgroundColor: C.bg, minHeight: 56 },
+  toolTileOn: { borderColor: C.cardamom, backgroundColor: C.cardamomTint },
+  toolIcon: { fontSize: 22 },
+  toolName: { fontFamily: F.medium, fontSize: 14, color: C.ink },
+  card: { backgroundColor: C.card, borderRadius: 18, padding: 14, borderWidth: 1, borderColor: C.line },
+  cardKept: { borderColor: C.cardamom, borderWidth: 1.5 },
   cardTitle: { fontFamily: F.bold, fontSize: 17, color: C.ink },
-  keptTag: { fontFamily: F.medium, fontSize: 12, color: C.cardamom, marginTop: 2 },
-  dayChip: { fontFamily: F.medium, fontSize: 13, color: C.ink, backgroundColor: C.bg, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, minWidth: 64, textAlign: 'center' },
+  
+  
   ghost: { borderWidth: 1, borderColor: C.ink, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, minHeight: 40, justifyContent: 'center' },
   ghostOn: { backgroundColor: C.ink },
   ghostText: { fontFamily: F.medium, fontSize: 14, color: C.ink, textAlign: 'center' },
-  primary: { backgroundColor: C.ink, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
+  primary: { backgroundColor: C.ink, borderRadius: 16, paddingVertical: 16, minHeight: 52, alignItems: 'center', marginTop: 16 },
   primaryText: { fontFamily: F.bold, fontSize: 16, color: '#fff' },
   warn: { fontFamily: F.medium, fontSize: 14, color: C.sumac, backgroundColor: '#F6E3E5', padding: 12, borderRadius: 10 },
   warnBox: { backgroundColor: '#F6E3E5', padding: 14, borderRadius: 12, gap: 4 },
   warnTitle: { fontFamily: F.bold, fontSize: 15, color: C.sumac },
   warnBody: { fontFamily: F.body, fontSize: 14, color: C.ink },
   infoBox: { backgroundColor: C.card, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: C.line, gap: 2 },
-  aisle: { fontFamily: F.bold, fontSize: 15, color: C.cardamom, marginBottom: 6 },
+  aisle: { fontFamily: F.bold, fontSize: 15, color: C.cardamomDeep, marginBottom: 6 },
   lineRow: { alignItems: 'center', justifyContent: 'space-between', paddingVertical: 7, gap: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line },
   box: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: C.ink, alignItems: 'center', justifyContent: 'center' },
   boxOn: { backgroundColor: C.cardamom, borderColor: C.cardamom },
@@ -517,6 +593,7 @@ const styles = StyleSheet.create({
   done: { textDecorationLine: 'line-through', color: C.inkSoft },
   price: { fontFamily: F.bold, fontSize: 15, color: C.ink },
   totalRow: { justifyContent: 'space-between', alignItems: 'center', paddingTop: 8 },
+  tagMissing: { borderColor: C.sumac, color: C.sumac },
   tag: { fontFamily: F.medium, fontSize: 12, color: C.ink, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, overflow: 'hidden' },
   stepNum: { fontFamily: F.display, fontSize: 18, color: C.sumac, width: 22 },
   input: { fontFamily: F.bold, fontSize: 22, color: C.ink, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 8, minWidth: 110 },
@@ -524,9 +601,12 @@ const styles = StyleSheet.create({
   chip: { borderWidth: 1, borderColor: C.ink, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: C.card },
   chipOn: { backgroundColor: C.ink },
   chipText: { fontFamily: F.medium, fontSize: 15, color: C.ink },
-  tabs: { borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.card },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 12, gap: 4 },
+  tabs: { borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.card, paddingBottom: 6 },
+  tab: { flex: 1, alignItems: 'center', paddingVertical: 8 },
+  tabInner: { alignItems: 'center', paddingHorizontal: 22, paddingVertical: 6, borderRadius: 16, gap: 1, minWidth: 80 },
+  tabInnerOn: { backgroundColor: C.bg },
+  tabIcon: { fontSize: 20, lineHeight: 24 },
   tabText: { fontFamily: F.medium, fontSize: 15, color: C.inkSoft },
   tabOn: { color: C.ink, fontFamily: F.bold },
-  tabDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: C.sumac },
+  
 });

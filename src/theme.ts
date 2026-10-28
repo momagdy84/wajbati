@@ -7,6 +7,12 @@ export const C = {
   sumac: '#A62B3C',
   cardamom: '#4F7A5A',
   saffron: '#D9A21B',
+  /** Darker shades for small text; the base colors stay for fills. */
+  cardamomDeep: '#3A5F45',
+  saffronDeep: '#7A5800',
+  sumacTint: '#F6E3E5',
+  cardamomTint: '#E3ECE5',
+  saffronTint: '#F6E8BF',
 };
 export const F = {
   display: 'ReemKufi_700Bold',

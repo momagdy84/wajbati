@@ -89,9 +89,12 @@ const T = {
   perServing: { ar: 'لكل حصة', en: 'per serving' },
   servings: { ar: 'تكفي {p} أفراد', en: 'Serves {p}' },
   noRecipes: {
-    ar: 'لا توجد وصفات كافية بهذه القيود. أزل بعض الأصناف من قائمة «لا نأكل».',
-    en: 'Not enough recipes with these limits. Remove some items from "We don’t eat".',
+    ar: 'لا توجد وصفات كافية بهذه القيود. أضف أدوات مطبخ أو أزل بعض الأصناف من قائمة «لا نأكل».',
+    en: 'Not enough recipes with these limits. Add kitchen tools or remove some items from "We don\u2019t eat".',
   },
+  tools: { ar: 'أدوات مطبخك', en: 'Your kitchen' },
+  toolsHint: { ar: 'اختر ما عندك، ونقترح عليك وجبات تناسب أدواتك فقط.', en: 'Pick what you have and we only plan dinners you can cook.' },
+  needsTools: { ar: 'تحتاج', en: 'Needs' },
   legal: {
     ar: 'أسماء المتاجر ملك لأصحابها، وهذا التطبيق غير تابع لأي منها.',
     en: 'Store names belong to their owners. This app is not affiliated with any of them.',

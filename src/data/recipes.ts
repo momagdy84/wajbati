@@ -1,7 +1,19 @@
-import type { Recipe, ProteinGroup, Tag, Ingredient, Cuisine } from '../types';
+import type { Recipe, ProteinGroup, Tag, Ingredient, Cuisine, Tool } from '../types';
 import { ITEM_MAP } from './items';
 
 type Row = [string, number];
+
+/**
+ * Equipment a recipe cannot do without. Anything not listed needs only a stove.
+ * Recipes that say "oven or pan" are left on the stove so they stay open to more households.
+ */
+const NEEDS: Record<string, Tool[]> = {
+  mandi: ['stove', 'oven'], 'chicken-mandi': ['stove', 'oven'], 'chicken-rice': ['stove', 'oven'], saleeg: ['stove', 'oven'],
+  'chicken-tray': ['oven'], 'kofta-tahini': ['oven'], pizza: ['oven'], 'grilled-fish': ['oven'],
+  musaqaa: ['stove', 'oven'], 'macarona-bechamel': ['stove', 'oven'], 'hummus-fatteh': ['stove', 'oven'],
+  madghout: ['pressure'], falafel: ['stove', 'blender'],
+  'airfryer-chicken': ['airfryer'], 'airfryer-fish': ['airfryer'], 'ricecooker-chicken': ['ricecooker'],
+};
 
 /** A dinner is tagged budget at or under this cost per serving, at Lulu prices, before pack rounding. */
 export const BUDGET_PER_SERVING = 5;
@@ -45,7 +57,7 @@ function r(
 ): Recipe {
   const ingredients: Ingredient[] = ing.map(([item, qty]) => ({ item, qty }));
   return {
-    id, cuisine, name: { ar, en }, minutes, kcal, protein, carbs, fat, group,
+    id, cuisine, needs: NEEDS[id] ?? ['stove'], name: { ar, en }, minutes, kcal, protein, carbs, fat, group,
     tags: [...tags, ...derivedTags(ingredients, minutes, protein)], ingredients,
     steps: { ar: stepsAr, en: stepsEn },
   };
@@ -358,6 +370,22 @@ export const RECIPES: Recipe[] = [
     [['shrimp', 0.6], ['onion', 0.2], ['tomato', 0.3], ['garlic', 0.03], ['yoghurt', 0.15], ['oil', 0.05], ['rice', 0.4], ['spices', 0.15]],
     ['حمّر البصل والثوم مع البهارات.', 'أضف الطماطم ثم الزبادي واتركها تتكثف.', 'أضف الروبيان ٥ دقائق وقدّمه مع الأرز.'],
     ['Fry onion and garlic with spices.', 'Add tomato, then yoghurt, and let it thicken.', 'Add the shrimp for 5 minutes and serve with rice.']),
+
+  // Appliance dinners
+  r('airfryer-chicken', 'international', 'دجاج مقرمش بالقلاية الهوائية', 'Air fryer crispy chicken', 30, 520, 40, 30, 22, 'chicken', ['kids'],
+    [['chicken', 0.8], ['yoghurt', 0.15], ['flour', 0.1], ['garlic', 0.02], ['lemon', 0.05], ['potato', 0.5], ['oil', 0.02], ['spices', 0.2]],
+    ['تبّل الدجاج بالزبادي والثوم والليمون والبهارات.', 'غلّفه بالدقيق وضعه في القلاية على ١٨٠ درجة ٢٠ دقيقة.', 'قطّع البطاطس أصابع ورشّها بقليل من الزيت واقلِها في القلاية ١٥ دقيقة.'],
+    ['Marinate the chicken in yoghurt, garlic, lemon and spices.', 'Coat in flour and air fry at 180 degrees for 20 minutes.', 'Cut potatoes into fingers, toss in a little oil and air fry for 15 minutes.']),
+
+  r('airfryer-fish', 'gulf', 'سمك بالقلاية الهوائية مع خضار', 'Air fryer fish with vegetables', 25, 380, 34, 24, 14, 'fish', [],
+    [['fish', 0.8], ['zucchini', 0.4], ['pepper', 0.15], ['lemon', 0.1], ['garlic', 0.02], ['oil', 0.02], ['spices', 0.1]],
+    ['تبّل السمك بالثوم والليمون والبهارات.', 'قطّع الكوسا والفلفل وقلّبها بقليل من الزيت.', 'ضع الجميع في القلاية على ١٨٠ درجة ١٢ دقيقة.'],
+    ['Season the fish with garlic, lemon and spices.', 'Slice the zucchini and pepper and toss with a little oil.', 'Air fry everything at 180 degrees for 12 minutes.']),
+
+  r('ricecooker-chicken', 'international', 'أرز بالدجاج في طباخ الأرز', 'Rice cooker chicken and rice', 40, 540, 34, 62, 14, 'chicken', ['kids'],
+    [['chicken', 0.8], ['rice', 0.5], ['carrot', 0.2], ['frozenveg', 0.2], ['onion', 0.15], ['garlic', 0.02], ['spices', 0.2]],
+    ['قطّع الدجاج صغيرًا وتبّله بالبهارات والثوم.', 'ضع الأرز المغسول والبصل والجزر والخضار في الطباخ وأضف الماء.', 'ضع الدجاج فوقها وشغّل الطباخ حتى ينتهي، ثم قلّب.'],
+    ['Cut the chicken small and season it with spices and garlic.', 'Put washed rice, onion, carrot and vegetables in the cooker and add water.', 'Lay the chicken on top, cook until the cooker switches off, then fluff.']),
 ];
 
 export const RECIPE_MAP: Record<string, Recipe> = Object.fromEntries(RECIPES.map((x) => [x.id, x]));

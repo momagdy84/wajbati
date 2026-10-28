@@ -14,6 +14,7 @@ const T = {
   list: { ar: 'القائمة', en: 'List' },
   settings: { ar: 'الإعدادات', en: 'Settings' },
   swap: { ar: 'بدّل', en: 'Swap' },
+  acceptPlan: { ar: 'اعتمد الخطة', en: 'Use this plan' },
   redo: { ar: 'خطة جديدة', en: 'New plan' },
   spent: { ar: 'تكلفة المشتريات', en: 'Groceries cost' },
   left: { ar: 'المتبقي', en: 'Left' },

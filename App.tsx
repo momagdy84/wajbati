@@ -101,6 +101,7 @@ export default function App() {
               ...plan, locked: plan.locked.includes(id) ? plan.locked.filter((x) => x !== id) : [...plan.locked, id],
             })}
             onRedo={() => create(settings)}
+            onAccept={() => setTab('list')}
             onSettings={(s) => create(s)}
           />
         ) : tab === 'list' ? (
@@ -229,10 +230,11 @@ function OverBudget({ settings, ctx, onSettings }: { settings: Settings; ctx: Ct
 function PlanView(p: {
   plan: Plan; settings: Settings; ctx: Ctx; over: boolean;
   onOpen: (id: string) => void; onSwap: (i: number) => void; onLock: (id: string) => void;
-  onRedo: () => void; onSettings: (s: Settings) => void;
+  onRedo: () => void; onAccept: () => void; onSettings: (s: Settings) => void;
 }) {
   const { lang, row, txt } = p.ctx;
   return (
+    <View style={{ flex: 1 }}>
     <ScrollView contentContainerStyle={styles.pad}>
       {p.over && <OverBudget settings={p.settings} ctx={p.ctx} onSettings={p.onSettings} />}
       {p.plan.recipeIds.length < p.settings.days && <Text style={[styles.warn, txt]}>{t('noRecipes', lang)}</Text>}
@@ -278,11 +280,17 @@ function PlanView(p: {
           </View>
         );
       })}
-      <Pressable onPress={p.onRedo} style={styles.primary} accessibilityRole="button">
-        <Text style={styles.primaryText}>{t('redo', lang)}</Text>
-      </Pressable>
       {p.plan.locked.length > 0 && <Text style={[styles.small, txt]}>{t('lockHint', lang)}</Text>}
     </ScrollView>
+    <View style={[styles.footer, row]}>
+      <Pressable onPress={p.onAccept} style={[styles.primary, styles.footerMain]} accessibilityRole="button">
+        <Text style={styles.primaryText}>{t('acceptPlan', lang)}</Text>
+      </Pressable>
+      <Pressable onPress={p.onRedo} style={styles.footerAlt} accessibilityRole="button">
+        <Text style={styles.actionText}>{t('redo', lang)}</Text>
+      </Pressable>
+    </View>
+    </View>
   );
 }
 
@@ -602,6 +610,9 @@ const styles = StyleSheet.create({
   chip: { borderWidth: 1, borderColor: C.ink, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: C.card },
   chipOn: { backgroundColor: C.ink },
   chipText: { fontFamily: F.medium, fontSize: 15, color: C.ink },
+  footer: { gap: 12, paddingHorizontal: 16, paddingVertical: 10, alignItems: 'center', backgroundColor: C.bg, borderTopWidth: 1, borderTopColor: C.line },
+  footerMain: { flex: 1, marginTop: 0 },
+  footerAlt: { minHeight: 52, paddingHorizontal: 8, justifyContent: 'center' },
   tabs: { borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.card, paddingBottom: 6 },
   tab: { flex: 1, alignItems: 'center', paddingVertical: 8 },
   tabInner: { alignItems: 'center', paddingHorizontal: 22, paddingVertical: 6, borderRadius: 16, gap: 1, minWidth: 80 },

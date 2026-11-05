@@ -1,6 +1,6 @@
 import { makePlan, swapMeal, buildList, compareStores, eligible, listFor, minBudgets } from '../src/planner';
 import { RECIPES, costPerServing, BUDGET_PER_SERVING, QUICK_MINUTES, HIGH_PROTEIN } from '../src/data/recipes';
-import { ITEMS, ITEM_MAP, STORE_IDS, pricesAsOf } from '../src/data/items';
+import { ITEMS, ITEM_MAP, STORE_IDS, STORES, pricesAsOf } from '../src/data/items';
 import PRICES from '../src/data/prices.json';
 import { listText } from '../src/listText';
 import type { Settings, StoreId, Tool } from '../src/types';
@@ -22,6 +22,10 @@ ok(ITEM_MAP.milk.prices.panda.source === 'estimate', 'untraceable Panda milk pri
 for (const r of PRICES.records) ok(!('promoPrice' in r) || (r as { promoPrice: number }).promoPrice < r.price, `promo below shelf for ${r.item}@${r.store}`);
 ok(pricesAsOf('lulu') === '2026-10-28', 'Lulu as-of date');
 ok(pricesAsOf('othaim') === '2026-03', 'Othaim only has the Argaam basket');
+
+// Store links
+for (const st of STORES) ok(/^https:\/\/[^?#\s]+$/.test(st.url), `${st.id} has a plain https link with no query data`);
+ok(STORES.length === STORE_IDS.length, 'every store has a link');
 
 // Recipes
 ok(RECIPES.length >= 63, `at least 60 recipes (${RECIPES.length})`);

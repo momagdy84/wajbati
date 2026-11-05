@@ -14,6 +14,7 @@ const T = {
   list: { ar: 'القائمة', en: 'List' },
   settings: { ar: 'الإعدادات', en: 'Settings' },
   swap: { ar: 'بدّل', en: 'Swap' },
+  openStore: { ar: 'افتح موقع {s} لمقارنة الأسعار', en: 'Open the {s} website to check prices' },
   home: { ar: 'الرئيسية', en: 'Home' },
   acceptPlan: { ar: 'اعتمد الخطة', en: 'Use this plan' },
   redo: { ar: 'خطة جديدة', en: 'New plan' },

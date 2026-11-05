@@ -116,11 +116,12 @@ export const EXCLUDABLE = ['chicken', 'lamb', 'mince', 'fish', 'shrimp', 'liver'
 /** Staples a household may already have at home. */
 export const PANTRY_STAPLES = ['rice', 'oil', 'spices', 'paste', 'lentils', 'pasta', 'flour', 'tahini', 'garlic', 'onion', 'butter'];
 
-export const STORES: { id: StoreId; name: Bilingual }[] = [
-  { id: 'lulu', name: { ar: 'لولو', en: 'Lulu' } },
-  { id: 'othaim', name: { ar: 'العثيم', en: 'Othaim' } },
-  { id: 'tamimi', name: { ar: 'التميمي', en: 'Tamimi' } },
-  { id: 'panda', name: { ar: 'بنده', en: 'Panda' } },
+/** `url` is each retailer's public shop page. The app only opens it; it never sends user data to it. */
+export const STORES: { id: StoreId; name: Bilingual; url: string }[] = [
+  { id: 'lulu', name: { ar: 'لولو', en: 'Lulu' }, url: 'https://gcc.luluhypermarket.com/en-sa' },
+  { id: 'othaim', name: { ar: 'العثيم', en: 'Othaim' }, url: 'https://www.othaimmarkets.com/' },
+  { id: 'tamimi', name: { ar: 'التميمي', en: 'Tamimi' }, url: 'https://shop.tamimimarkets.com/' },
+  { id: 'panda', name: { ar: 'بنده', en: 'Panda' }, url: 'https://panda.sa/en' },
 ];
 
 export const AISLES: { id: Aisle; name: Bilingual }[] = [

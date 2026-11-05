@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { I18nManager, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { I18nManager, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold } from '@expo-google-fonts/ibm-plex-sans-arabic';
@@ -332,6 +332,13 @@ function ListView(p: {
         </Pressable>
       </View>
       {notice && <Text style={[styles.small, txt, { color: C.cardamom }]} accessibilityLiveRegion="polite">{notice}</Text>}
+      <Pressable
+        onPress={() => Linking.openURL(STORES.find((x) => x.id === settings.store)!.url)}
+        style={styles.action} accessibilityRole="link"
+        accessibilityLabel={tf('openStore', lang, { s: storeName(settings.store, lang) })}
+      >
+        <Text style={[styles.actionText, txt]}>{tf('openStore', lang, { s: storeName(settings.store, lang) })} {'\u2197'}</Text>
+      </Pressable>
       <View style={styles.infoBox}>
         <Text style={[styles.body, txt]}>{tf('estimatesNote', lang, { x: num(estimated, lang), y: num(costed.length, lang) })}</Text>
         <Text style={[styles.small, txt]}>{asOf ? tf('asOf', lang, { d: date(asOf, lang) }) : t('noRecorded', lang)}</Text>

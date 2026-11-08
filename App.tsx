@@ -8,7 +8,7 @@ import { Alexandria_800ExtraBold } from '@expo-google-fonts/alexandria';
 import type { Plan, Recipe, Settings, ShoppingList, StoreId } from './src/types';
 import { C, F } from './src/theme';
 import { t, tf, num, money, date, DAYS, UNIT } from './src/i18n';
-import { AISLES, EXCLUDABLE, ITEM_MAP, PANTRY_STAPLES, STORES, pricesAsOf } from './src/data/items';
+import { AISLES, EXCLUDABLE, ITEM_MAP, PANTRY_STAPLES, STALE_DAYS, STORES, priceAgeDays, pricesAsOf } from './src/data/items';
 import { RECIPE_MAP } from './src/data/recipes';
 import { DEFAULT_TOOLS, TOOLS, TOOL_MAP } from './src/data/tools';
 import { GROUP_STYLE } from './src/ui';
@@ -315,6 +315,7 @@ function ListView(p: {
   const costed = list.lines.filter((l) => !l.have);
   const estimated = costed.filter((l) => l.source === 'estimate').length;
   const asOf = pricesAsOf(settings.store);
+  const age = asOf ? priceAgeDays(asOf) : null;
   const stores = useMemo(() => compareStores(settings, p.plan.recipeIds), [settings, p.plan.recipeIds]);
   const ticked = list.lines.filter((l) => checked.includes(l.item.id)).length;
 
@@ -343,6 +344,9 @@ function ListView(p: {
         <Text style={[styles.body, txt]}>{tf('estimatesNote', lang, { x: num(estimated, lang), y: num(costed.length, lang) })}</Text>
         <Text style={[styles.small, txt]}>{asOf ? tf('asOf', lang, { d: date(asOf, lang) }) : t('noRecorded', lang)}</Text>
       </View>
+      {age !== null && age > STALE_DAYS && (
+        <Text style={[styles.warn, txt]}>{tf('staleNote', lang, { n: num(age, lang), s: storeName(settings.store, lang) })}</Text>
+      )}
       <View style={[row, { justifyContent: 'space-between', alignItems: 'center' }]}>
         <Text style={[styles.small, txt]}>{tf('ticked', lang, { x: num(ticked, lang), y: num(list.lines.length, lang) })}</Text>
         {ticked > 0 && (

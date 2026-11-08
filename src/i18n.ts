@@ -14,6 +14,7 @@ const T = {
   list: { ar: 'القائمة', en: 'List' },
   settings: { ar: 'الإعدادات', en: 'Settings' },
   swap: { ar: 'بدّل', en: 'Swap' },
+  staleNote: { ar: 'مرّ {n} يومًا على آخر تحديث لأسعار {s}. قد تكون الأسعار تغيّرت، فتحقق من موقع المتجر.', en: '{s} prices were last updated {n} days ago. They may have changed; check the store website.' },
   openStore: { ar: 'افتح موقع {s} لمقارنة الأسعار', en: 'Open the {s} website to check prices' },
   home: { ar: 'الرئيسية', en: 'Home' },
   acceptPlan: { ar: 'اعتمد الخطة', en: 'Use this plan' },

@@ -110,6 +110,15 @@ export function pricesAsOf(store: StoreId): string | null {
   return dates.length ? dates.sort().at(-1)! : null;
 }
 
+/** Prices older than this many days get a warning on the list screen. */
+export const STALE_DAYS = 14;
+
+/** Whole days since a capture date (YYYY-MM-DD, or YYYY-MM counted from the 1st). Never negative. */
+export function priceAgeDays(captured: string, now: Date = new Date()): number {
+  const d = new Date(captured.length === 7 ? captured + '-01' : captured);
+  return Math.max(0, Math.floor((now.getTime() - d.getTime()) / 86400000));
+}
+
 /** Items the user may exclude from plans. */
 export const EXCLUDABLE = ['chicken', 'lamb', 'mince', 'fish', 'shrimp', 'liver', 'tuna', 'eggs', 'milk', 'yoghurt', 'feta', 'eggplant', 'okra', 'spinach', 'zucchini'];
 

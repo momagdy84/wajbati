@@ -13,7 +13,7 @@ export interface Saved {
 /** Fill fields added after v1 so older saves keep working. */
 function migrate(raw: { settings?: Partial<Settings> | null; plan?: Partial<Plan> | null; checked?: string[] }): Saved {
   const s = raw.settings;
-  const settings = s ? ({ days: 7, exclude: [], pantry: [], tools: DEFAULT_TOOLS, ...s } as Settings) : null;
+  const settings = s ? ({ days: 7, exclude: [], pantry: [], tools: DEFAULT_TOOLS, myPrices: {}, ...s } as Settings) : null;
   const plan = raw.plan ? ({ locked: [], ...raw.plan } as Plan) : null;
   return { settings, plan, checked: raw.checked ?? [] };
 }

@@ -1,4 +1,5 @@
 import { makePlan, swapMeal, buildList, compareStores, eligible, listFor, minBudgets } from '../src/planner';
+import { parsePrice, withMyPrice } from '../src/myPrices';
 import { RECIPES, costPerServing, BUDGET_PER_SERVING, QUICK_MINUTES, HIGH_PROTEIN } from '../src/data/recipes';
 import { ITEMS, ITEM_MAP, STORE_IDS, STORES, pricesAsOf } from '../src/data/items';
 import PRICES from '../src/data/prices.json';
@@ -9,7 +10,7 @@ import { TOOLS, DEFAULT_TOOLS } from '../src/data/tools';
 let fail = 0;
 const ok = (c: boolean, m: string) => { if (!c) { fail++; console.log('FAIL', m); } };
 const ALL_TOOLS: Tool[] = ['stove', 'oven', 'pressure', 'airfryer', 'ricecooker', 'blender'];
-const base: Settings = { lang: 'ar', budget: 300, store: 'lulu', people: 4, diet: 'any', days: 7, exclude: [], pantry: [], tools: ALL_TOOLS };
+const base: Settings = { lang: 'ar', budget: 300, store: 'lulu', people: 4, diet: 'any', days: 7, exclude: [], pantry: [], tools: ALL_TOOLS, myPrices: {} };
 
 // Data
 for (const r of RECIPES) for (const i of r.ingredients) ok(!!ITEM_MAP[i.item], `${r.id} missing item ${i.item}`);
@@ -186,6 +187,25 @@ ok(makePlan({ ...base, days: 3 }, 2).list.total < makePlan({ ...base, days: 7 },
   ok(en.includes('SAR') && en.includes('Approximate total'), 'English share text');
   ok(!en.includes('Basmati rice'), 'pantry items left off the shared list');
   console.log(ar);
+}
+
+// The household's own prices
+{
+  const ids = makePlan(base, 1).plan.recipeIds;
+  const before = listFor(base, ids);
+  const line = before.lines.find((l) => !l.item.prorata)!;
+  const mine = withMyPrice({}, line.item.id, 'lulu', 99, '2026-11-30');
+  const after = listFor({ ...base, myPrices: mine }, ids);
+  const changed = after.lines.find((l) => l.item.id === line.item.id)!;
+  ok(changed.source === 'user' && Math.abs(changed.cost - 99 * line.packs) < 0.01, 'own price is used and marked');
+  ok(Math.abs(after.total - before.total - (changed.cost - line.cost)) < 0.02, 'total moves by exactly that line');
+  ok(listFor({ ...base, myPrices: mine }, ids, 'panda').total === listFor(base, ids, 'panda').total, 'own price applies to its store only');
+  const cmp = compareStores({ ...base, myPrices: mine }, ids).find((c) => c.store === 'lulu')!;
+  ok(cmp.total === after.total, 'store comparison uses own price');
+  ok(listFor({ ...base, myPrices: withMyPrice(mine, line.item.id, 'lulu', null) }, ids).total === before.total, 'reset restores the app price');
+  ok(Object.keys(mine).length === 1, 'withMyPrice does not mutate its input');
+  ok(parsePrice('12.5') === 12.5 && parsePrice('١٢٫٥') === 12.5 && parsePrice(' 7,25 ') === 7.25, 'parses Western and Arabic digits');
+  for (const bad of ['', '0', '-3', 'abc', '1.2.3', '100000']) ok(parsePrice(bad) === null, `rejects "${bad}"`);
 }
 
 console.log(fail ? `FAILED (${fail})` : 'ALL PASS');

@@ -1,4 +1,5 @@
-import type { Plan, Recipe, Settings, ShoppingList, ListLine, StoreId } from './types';
+import type { Plan, Recipe, Settings, ShoppingList, ListLine, StoreId, MyPrices } from './types';
+import { priceOf } from './myPrices';
 import { ITEM_MAP, STORE_IDS } from './data/items';
 import { RECIPES, RECIPE_MAP } from './data/recipes';
 
@@ -18,9 +19,9 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * Build the combined grocery list for the given recipes, scaled to `people`, costed at `store`.
- * Items in `have` are listed but cost nothing and stay out of the total.
+ * Items in `have` are listed but cost nothing and stay out of the total. `mine` overrides the app's prices.
  */
-export function buildList(recipeIds: string[], people: number, store: StoreId, have: string[] = []): ShoppingList {
+export function buildList(recipeIds: string[], people: number, store: StoreId, have: string[] = [], mine: MyPrices = {}): ShoppingList {
   const scale = people / 4;
   const qty: Record<string, number> = {};
   for (const id of recipeIds) {
@@ -33,7 +34,7 @@ export function buildList(recipeIds: string[], people: number, store: StoreId, h
   for (const [id, q] of Object.entries(qty)) {
     const item = ITEM_MAP[id];
     if (!item) continue;
-    const price = item.prices[store];
+    const price = priceOf(item, store, mine);
     const packs = item.prorata ? q / item.pack : Math.ceil(q / item.pack - 1e-9);
     const isHave = have.includes(id);
     const cost = isHave ? 0 : round2(packs * price.sar);
@@ -44,7 +45,7 @@ export function buildList(recipeIds: string[], people: number, store: StoreId, h
 }
 
 /** The grocery list for a plan under the user's settings. */
-export const listFor = (s: Settings, ids: string[], store: StoreId = s.store) => buildList(ids, s.people, store, s.pantry);
+export const listFor = (s: Settings, ids: string[], store: StoreId = s.store) => buildList(ids, s.people, store, s.pantry, s.myPrices);
 
 /** Recipes allowed by the diet, the excluded ingredients and the kitchen equipment. */
 export function eligible(s: Pick<Settings, 'diet' | 'exclude' | 'tools'>): Recipe[] {

@@ -16,6 +16,7 @@ import { compareStores, listFor, makePlan, minBudgets, swapMeal } from './src/pl
 import { listText } from './src/listText';
 import { shareList } from './src/share';
 import { load, save } from './src/storage';
+import { parsePrice, priceOf, withMyPrice } from './src/myPrices';
 
 // Direction is handled in one place: the manual `row` / `txt` styles below. Native RTL mirroring is kept
 // off so an Arabic-locale device does not flip rows a second time (the same reason web never sets document.dir).
@@ -24,7 +25,7 @@ if (Platform.OS !== 'web') {
   I18nManager.forceRTL(false);
 }
 
-const DEFAULTS: Settings = { lang: 'ar', budget: 300, store: 'lulu', people: 4, diet: 'any', days: 7, exclude: [], pantry: [], tools: DEFAULT_TOOLS };
+const DEFAULTS: Settings = { lang: 'ar', budget: 300, store: 'lulu', people: 4, diet: 'any', days: 7, exclude: [], pantry: [], tools: DEFAULT_TOOLS, myPrices: {} };
 type Tab = 'plan' | 'list' | 'settings';
 const TAB_ICON: Record<Tab, string> = { plan: '\u{1F5D3}\uFE0F', list: '\u{1F6D2}', settings: '\u2699\uFE0F' };
 const storeName = (id: StoreId, lang: Settings['lang']) => STORES.find((s) => s.id === id)!.name[lang];
@@ -115,6 +116,10 @@ export default function App() {
               setChecked(c); persist(settings, plan, c);
             }}
             onClear={() => { setChecked([]); persist(settings, plan, []); }}
+            onPrice={(item, sar) => {
+              const s = { ...settings, myPrices: withMyPrice(settings.myPrices, item, settings.store, sar) };
+              setSettings(s); persist(s, plan, checked);
+            }}
             onStore={(store) => { const s = { ...settings, store }; setSettings(s); persist(s, plan, checked); }}
           />
         ) : (
@@ -308,6 +313,7 @@ function PlanView(p: {
 function ListView(p: {
   list: ShoppingList; plan: Plan; settings: Settings; ctx: Ctx; checked: string[];
   onToggle: (id: string) => void; onClear: () => void; onStore: (s: StoreId) => void;
+  onPrice: (item: string, sar: number | null) => void;
 }) {
   const { list, settings, checked } = p;
   const { lang, row, txt } = p.ctx;
@@ -316,6 +322,8 @@ function ListView(p: {
   const estimated = costed.filter((l) => l.source === 'estimate').length;
   const asOf = pricesAsOf(settings.store);
   const age = asOf ? priceAgeDays(asOf) : null;
+  const own = costed.filter((l) => l.source === 'user').length;
+  const [editing, setEditing] = useState<string | null>(null);
   const stores = useMemo(() => compareStores(settings, p.plan.recipeIds), [settings, p.plan.recipeIds]);
   const ticked = list.lines.filter((l) => checked.includes(l.item.id)).length;
 
@@ -343,6 +351,8 @@ function ListView(p: {
       <View style={styles.infoBox}>
         <Text style={[styles.body, txt]}>{tf('estimatesNote', lang, { x: num(estimated, lang), y: num(costed.length, lang) })}</Text>
         <Text style={[styles.small, txt]}>{asOf ? tf('asOf', lang, { d: date(asOf, lang) }) : t('noRecorded', lang)}</Text>
+        {own > 0 && <Text style={[styles.small, txt, { color: C.cardamomDeep }]}>{tf('yourPricesNote', lang, { x: num(own, lang) })}</Text>}
+        <Text style={[styles.small, txt]}>{t('editPriceHint', lang)}</Text>
       </View>
       {age !== null && age > STALE_DAYS && (
         <Text style={[styles.warn, txt]}>{tf('staleNote', lang, { n: num(age, lang), s: storeName(settings.store, lang) })}</Text>
@@ -361,22 +371,44 @@ function ListView(p: {
             <Text style={[styles.aisle, txt]}>{a.name[lang]}</Text>
             {lines.map((l) => {
               const on = checked.includes(l.item.id);
+              // The tick area and the price are sibling buttons: a button inside a button breaks on web.
               return (
-                <Pressable
-                  key={l.item.id} style={[row, styles.lineRow]} onPress={() => p.onToggle(l.item.id)}
-                  accessibilityRole="checkbox" accessibilityState={{ checked: on }}
-                  accessibilityLabel={`${l.item.name[lang]}, ${num(l.qty, lang)} ${UNIT[l.item.unit][lang]}`}
-                >
-                  <View style={[styles.box, on && styles.boxOn]}>{on && <Text style={styles.boxTick}>✓</Text>}</View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.body, txt, on && styles.done]}>{l.item.name[lang]}</Text>
-                    <Text style={[styles.small, txt]}>
-                      {num(l.qty, lang)} {UNIT[l.item.unit][lang]}
-                      {!l.have && l.source === 'estimate' ? ` · ${t('estimate', lang)}` : ''}
-                    </Text>
+                <View key={l.item.id}>
+                  <View style={[row, styles.lineRow]}>
+                    <Pressable
+                      style={[row, styles.tickArea]} onPress={() => p.onToggle(l.item.id)}
+                      accessibilityRole="checkbox" accessibilityState={{ checked: on }}
+                      accessibilityLabel={`${l.item.name[lang]}, ${num(l.qty, lang)} ${UNIT[l.item.unit][lang]}`}
+                    >
+                      <View style={[styles.box, on && styles.boxOn]}>{on && <Text style={styles.boxTick}>✓</Text>}</View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.body, txt, on && styles.done]}>{l.item.name[lang]}</Text>
+                        <Text style={[styles.small, txt]}>
+                          {num(l.qty, lang)} {UNIT[l.item.unit][lang]}
+                          {!l.have && l.source === 'estimate' ? ` · ${t('estimate', lang)}` : ''}
+                          {!l.have && l.source === 'user' ? <Text style={styles.ownTag}> · {t('yourPrice', lang)}</Text> : null}
+                        </Text>
+                      </View>
+                    </Pressable>
+                    {l.have ? (
+                      <Text style={[styles.price, { color: C.inkSoft }]}>{t('atHome', lang)}</Text>
+                    ) : (
+                      <Pressable
+                        onPress={() => setEditing(editing === l.item.id ? null : l.item.id)} style={styles.priceButton}
+                        accessibilityRole="button" accessibilityState={{ expanded: editing === l.item.id }}
+                        accessibilityLabel={`${tf('editPrice', lang, { s: l.item.name[lang] })}, ${money(l.cost, lang)}`}
+                      >
+                        <Text style={styles.price}>{money(l.cost, lang)}</Text>
+                      </Pressable>
+                    )}
                   </View>
-                  <Text style={[styles.price, l.have && { color: C.inkSoft }]}>{l.have ? t('atHome', lang) : money(l.cost, lang)}</Text>
-                </Pressable>
+                  {editing === l.item.id && !l.have && (
+                    <PriceEditor
+                      key={settings.store} item={l.item} settings={settings} ctx={p.ctx}
+                      onDone={(sar) => { if (sar !== undefined) p.onPrice(l.item.id, sar); setEditing(null); }}
+                    />
+                  )}
+                </View>
               );
             })}
           </View>
@@ -409,6 +441,48 @@ function ListView(p: {
       <Text style={[styles.small, txt, { marginTop: 8 }]}>{t('note', lang)}</Text>
       <Text style={[styles.small, txt]}>{t('legal', lang)}</Text>
     </ScrollView>
+  );
+}
+
+/** Lets the user replace the app's price for one pack with what they paid. `undefined` means cancelled. */
+function PriceEditor({ item, settings, ctx, onDone }: {
+  item: ShoppingList['lines'][number]['item']; settings: Settings; ctx: Ctx; onDone: (sar: number | null | undefined) => void;
+}) {
+  const { lang, row, txt } = ctx;
+  const current = priceOf(item, settings.store, settings.myPrices);
+  const [value, setValue] = useState(String(current.sar));
+  const [bad, setBad] = useState(false);
+  const label = tf('priceForPack', lang, { q: `${num(item.pack, lang)} ${UNIT[item.unit][lang]}`, s: storeName(settings.store, lang) });
+  const submit = () => {
+    const sar = parsePrice(value);
+    if (sar === null) setBad(true);
+    else onDone(sar);
+  };
+  return (
+    <View style={styles.editor}>
+      <Text style={[styles.small, txt, { color: C.ink }]}>{label}</Text>
+      <View style={[row, { alignItems: 'center', gap: 8 }]}>
+        <TextInput
+          value={value} onChangeText={(v) => { setValue(v); setBad(false); }} onSubmitEditing={submit}
+          keyboardType="decimal-pad" autoFocus selectTextOnFocus style={[styles.input, txt]} accessibilityLabel={label}
+        />
+        <Text style={styles.body}>{t('sar', lang)}</Text>
+      </View>
+      {bad && <Text style={[styles.small, txt, { color: C.sumac }]} accessibilityLiveRegion="polite">{t('badPrice', lang)}</Text>}
+      <View style={[row, styles.wrap, { alignItems: 'center' }]}>
+        <Pressable onPress={submit} style={[styles.ghost, styles.ghostOn]} accessibilityRole="button">
+          <Text style={[styles.ghostText, { color: '#fff' }]}>{t('savePrice', lang)}</Text>
+        </Pressable>
+        {current.source === 'user' && (
+          <Pressable onPress={() => onDone(null)} style={styles.ghost} accessibilityRole="button">
+            <Text style={styles.ghostText}>{t('resetPrice', lang)}</Text>
+          </Pressable>
+        )}
+        <Pressable onPress={() => onDone(undefined)} style={styles.action} accessibilityRole="button">
+          <Text style={styles.actionText}>{t('cancel', lang)}</Text>
+        </Pressable>
+      </View>
+    </View>
   );
 }
 
@@ -624,6 +698,10 @@ const styles = StyleSheet.create({
   boxOn: { backgroundColor: C.cardamom, borderColor: C.cardamom },
   boxTick: { color: '#fff', fontSize: 14, lineHeight: 16 },
   done: { textDecorationLine: 'line-through', color: C.inkSoft },
+  tickArea: { flex: 1, alignItems: 'center', gap: 10, minHeight: 44 },
+  priceButton: { minHeight: 44, minWidth: 64, alignItems: 'center', justifyContent: 'center', borderRadius: 10, borderWidth: 1, borderColor: C.line, paddingHorizontal: 8 },
+  ownTag: { fontFamily: F.bold, color: C.cardamomDeep },
+  editor: { backgroundColor: C.bg, borderRadius: 12, padding: 12, gap: 8, marginBottom: 8 },
   price: { fontFamily: F.bold, fontSize: 15, color: C.ink },
   totalRow: { justifyContent: 'space-between', alignItems: 'center', paddingTop: 8 },
   tagMissing: { borderColor: C.sumac, color: C.sumac },

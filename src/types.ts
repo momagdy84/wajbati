@@ -5,8 +5,10 @@ export type Diet = 'any' | 'veg';
 /** Cooking equipment a household may have. oven also covers a grill. */
 export type Tool = 'stove' | 'oven' | 'pressure' | 'airfryer' | 'ricecooker' | 'blender';
 export type Unit = 'kg' | 'L' | 'pc';
-/** market = a recorded shelf price (owner capture or Argaam basket); estimate = fallback from the store factor. */
-export type PriceSource = 'market' | 'estimate';
+/** market = a recorded shelf price (owner capture or Argaam basket); estimate = fallback from the store factor; user = entered by this household. */
+export type PriceSource = 'market' | 'estimate' | 'user';
+/** The household's own pack prices, keyed "item|store". Kept on the device. */
+export type MyPrices = Record<string, { sar: number; date: string }>;
 export type ProteinGroup = 'chicken' | 'lamb' | 'beef' | 'fish' | 'shrimp' | 'egg' | 'veg';
 /** quick, highProtein, veg and budget are derived from the recipe data; comfort and kids are set by hand. */
 export type Tag = 'quick' | 'highProtein' | 'comfort' | 'budget' | 'veg' | 'kids';
@@ -76,6 +78,7 @@ export interface Settings {
   exclude: string[];
   /** Item ids already at home; listed but not costed. */
   pantry: string[];
+  myPrices: MyPrices;
 }
 
 export interface ListLine {
